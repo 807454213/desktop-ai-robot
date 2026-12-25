@@ -1,0 +1,24 @@
+# Build & toolchain caches (GB-scale local artifacts)
+firmware/.tools/
+firmware/build/
+firmware/build-camera/
+firmware/build-native/
+host/.deps/
+host/.build/
+
+# Large compiled Windows bundles & models (distributed via GitHub Releases)
+host/RobotHost.exe
+host/RobotHost/
+host/RobotHost-Cloud/
+host/RobotHost-Cloud.zip
+
+# Python & OS scratch
+**/__pycache__/
+*.pyc
+*.pyo
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+!host/evidence/**/*.log
+!pcb/核查/**/*.log

@@ -1,0 +1,56 @@
+cmake_minimum_required(VERSION 3.20)
+project(RobotDeviceChecks LANGUAGES CXX)
+set(CMAKE_CXX_STANDARD 20)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_MSVC_RUNTIME_LIBRARY MultiThreadedDLL)
+set(HOST "${CMAKE_CURRENT_SOURCE_DIR}/../../host")
+set(FW "${CMAKE_CURRENT_SOURCE_DIR}/../main")
+set(DEPS "${HOST}/.deps")
+set(HBUILD "${HOST}/.build/host")
+enable_testing()
+if(MSVC)
+    add_compile_options(/utf-8 /W4 /permissive- /EHsc)
+    add_compile_definitions(WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE _WIN32_WINNT=0x0A00 WINVER=0x0A00)
+else()
+    add_compile_options(-Wall -Wextra -Wpedantic)
+endif()
+include(../tools/assets.cmake)
+add_library(device STATIC ${FW}/core/wire.cpp ${FW}/core/motion.cpp ${FW}/core/display.cpp
+    ${FW}/core/control.cpp ${FW}/core/playback.cpp ${FW}/core/session.cpp ${FW}/core/node.cpp)
+target_include_directories(device PUBLIC ${FW})
+# Compile the existing M1 decoder, not a second test-only description of it.
+add_library(frozen_wire STATIC ${HOST}/src/protocol/frame.cpp)
+target_include_directories(frozen_wire PUBLIC ${HOST}/src)
+add_executable(screen_check screen.cpp)
+target_link_libraries(screen_check PRIVATE device)
+add_dependencies(screen_check robot_assets)
+add_test(NAME screen COMMAND screen_check)
+add_executable(device_tests core.cpp)
+target_link_libraries(device_tests PRIVATE device frozen_wire)
+foreach(suite IN ITEMS framing motion handoff privacy offline media playback)
+    add_test(NAME ${suite} COMMAND device_tests ${suite})
+endforeach()
+if(WIN32)
+    add_library(secure STATIC ${FW}/core/secure.cpp ${FW}/core/channel.cpp ${HOST}/src/protocol/tls.cpp
+        ${HOST}/src/protocol/transport.cpp ${HOST}/src/protocol/link.cpp ${HOST}/src/app/platform.cpp)
+    target_link_libraries(secure PUBLIC device frozen_wire bcrypt ws2_32 advapi32 ole32 shell32 psapi user32
+        "${HBUILD}/tls/library/mbedtls.lib" "${HBUILD}/tls/library/mbedx509.lib"
+        "${HBUILD}/tls/library/mbedcrypto.lib")
+    target_include_directories(secure SYSTEM PUBLIC "${DEPS}/mbedtls-3.6.8/include")
+    add_executable(tls_checks secure.cpp ${HOST}/src/audio/commands.cpp ${HOST}/src/audio/playback.cpp)
+    target_link_libraries(tls_checks PRIVATE secure sapi uuid)
+    add_test(NAME mutual_tls COMMAND tls_checks)
+    add_dependencies(tls_checks robot_assets)
+    add_test(NAME usb_pair_handoff COMMAND tls_checks handoff)
+    add_executable(host_loop loopback.cpp ${HOST}/tests/support.cpp
+        ${HOST}/src/audio/commands.cpp ${HOST}/src/audio/playback.cpp ${HOST}/src/desktop/store.cpp)
+    target_include_directories(host_loop PRIVATE "${HOST}/tests")
+    target_include_directories(host_loop SYSTEM PRIVATE "${DEPS}/libjpeg-turbo-3.1.2/src"
+        "${DEPS}/sqlite-amalgamation-3510300" "${DEPS}/json-3.12.0/single_include")
+    target_link_libraries(host_loop PRIVATE secure "${HBUILD}/sqlite3.lib"
+        "${HOST}/.build/jpeg/turbojpeg.lib" crypt32 advapi32 psapi ole32 shell32 uuid
+        windowscodecs user32 sapi)
+    add_test(NAME robot_host COMMAND host_loop "${HOST}/RobotHost" "${DEPS}")
+    set_tests_properties(robot_host PROPERTIES TIMEOUT 70 RUN_SERIAL TRUE
+        ENVIRONMENT_MODIFICATION "PATH=path_list_prepend:${HOST}/RobotHost")
+endif()

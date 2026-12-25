@@ -1,0 +1,288 @@
+2026-12-22 · RobotHost 1.1 x64 Release · Offline test outputs and dumpbin audit. Paths normalized. No real cloud or hardware.
+
+Test project $PROJECT/host/.build/host
+      Start  1: voice_http_loopback
+ 1/11 Test  #1: voice_http_loopback ..............   Passed    0.67 sec
+      Start  2: cloud_codec_and_permissions
+ 2/11 Test  #2: cloud_codec_and_permissions ......   Passed    0.27 sec
+      Start  3: voice_device_core
+ 3/11 Test  #3: voice_device_core ................   Passed   13.50 sec
+      Start  4: lean_release
+ 4/11 Test  #4: lean_release .....................   Passed    7.86 sec
+      Start  5: speech_integration
+ 5/11 Test  #5: speech_integration ...............   Passed   36.85 sec
+      Start  6: cloud_settings
+ 6/11 Test  #6: cloud_settings ...................   Passed    4.37 sec
+      Start  7: sapi_memory
+ 7/11 Test  #7: sapi_memory ......................   Passed    0.24 sec
+      Start  8: usb_handover
+ 8/11 Test  #8: usb_handover .....................   Passed    4.23 sec
+      Start  9: core
+ 9/11 Test  #9: core .............................   Passed    0.17 sec
+      Start 10: loopback
+10/11 Test #10: loopback .........................   Passed   72.50 sec
+      Start 11: inference
+11/11 Test #11: inference ........................   Passed    1.81 sec
+
+100% tests passed, 0 tests failed out of 11
+
+Total Test time (real) = 142.49 sec
+msvcp140_1.dll -> MSVCP140.dll, VCRUNTIME140.dll, KERNEL32.dll
+msvcp140.dll -> VCRUNTIME140.dll, VCRUNTIME140_1.dll, KERNEL32.dll
+onnxruntime.dll -> KERNEL32.dll, ADVAPI32.dll, MSVCP140.dll, MSVCP140_1.dll, dbghelp.dll, SETUPAPI.dll, dxgi.dll, VCRUNTIME140_1.dll, VCRUNTIME140.dll
+RobotHost.exe -> GDI32.dll, onnxruntime.dll, turbojpeg.dll, bcrypt.dll, CRYPT32.dll, WS2_32.dll, ole32.dll, SHELL32.dll, USER32.dll, WINHTTP.dll, WTSAPI32.dll, COMDLG32.dll, COMCTL32.dll, KERNEL32.dll, MSVCP140.dll, VCRUNTIME140.dll, VCRUNTIME140_1.dll
+sherpa-onnx-c-api.dll -> onnxruntime.dll, KERNEL32.dll, MSVCP140.dll, VCRUNTIME140.dll, VCRUNTIME140_1.dll
+turbojpeg.dll -> VCRUNTIME140.dll, KERNEL32.dll
+vcruntime140_1.dll -> VCRUNTIME140.dll, KERNEL32.dll
+vcruntime140.dll -> KERNEL32.dll
+x64 release, single CPU ORT, package 86.90 MiB
+msvcp140_1.dll -> MSVCP140.dll, VCRUNTIME140.dll, KERNEL32.dll
+msvcp140.dll -> VCRUNTIME140.dll, VCRUNTIME140_1.dll, KERNEL32.dll
+onnxruntime.dll -> KERNEL32.dll, ADVAPI32.dll, MSVCP140.dll, MSVCP140_1.dll, dbghelp.dll, SETUPAPI.dll, dxgi.dll, VCRUNTIME140_1.dll, VCRUNTIME140.dll
+RobotHost.exe -> GDI32.dll, onnxruntime.dll, turbojpeg.dll, bcrypt.dll, CRYPT32.dll, WS2_32.dll, ole32.dll, SHELL32.dll, USER32.dll, WINHTTP.dll, WTSAPI32.dll, COMDLG32.dll, COMCTL32.dll, KERNEL32.dll, MSVCP140.dll, VCRUNTIME140.dll, VCRUNTIME140_1.dll
+turbojpeg.dll -> VCRUNTIME140.dll, KERNEL32.dll
+vcruntime140_1.dll -> VCRUNTIME140.dll, KERNEL32.dll
+vcruntime140.dll -> KERNEL32.dll
+x64 release, single CPU ORT, package 54.61 MiB
+
+Start testing: Dec 22 14:38 中国标准时间
+----------------------------------------------------------
+1/11 Testing: voice_http_loopback
+1/11 Test: voice_http_loopback
+Command: "$PROJECT/host/.build/host/bin/VoiceHttpTests.exe"
+Directory: $PROJECT/host/.build/host
+"voice_http_loopback" start time: Dec 22 14:38 中国标准时间
+Output:
+----------------------------------------------------------
+test asr status=200 response=103
+test tts status=200 response=65280
+test asr status=401 response=2
+test tts status=403 response=2
+test tts status=429 response=2
+test tts status=307 response=0
+test tts status=200 response=0
+test asr status=200 response=65537
+WinHTTP loopback: ASR 15 s request, split JSON/chunked SSE, auth, limit, no redirect, MIME, size OK
+<end of output>
+Test time =   0.67 sec
+----------------------------------------------------------
+Test Passed.
+"voice_http_loopback" end time: Dec 22 14:38 中国标准时间
+"voice_http_loopback" time elapsed: 00:00:00
+----------------------------------------------------------
+
+2/11 Testing: cloud_codec_and_permissions
+2/11 Test: cloud_codec_and_permissions
+Command: "$PROJECT/host/.build/host/bin/CloudTests.exe"
+Directory: $PROJECT/host/.build/host
+"cloud_codec_and_permissions" start time: Dec 22 14:38 中国标准时间
+Output:
+----------------------------------------------------------
+ASR WAV payload, 15 s cap, silent/oversize/partial errors and command parser OK
+24->16 kHz: 1kHz rms=11313.4, 10.5kHz alias rms=0
+SSE chunks, URI ignored, final stop, 30 s boundary, rejection and playback OK
+No inherited consent, DPAPI separation, mode change, workspace binding, persistent quota OK
+Real WinHTTP to stalled localhost TLS, timeout and cancellation OK
+<end of output>
+Test time =   0.27 sec
+----------------------------------------------------------
+Test Passed.
+"cloud_codec_and_permissions" end time: Dec 22 14:38 中国标准时间
+"cloud_codec_and_permissions" time elapsed: 00:00:00
+----------------------------------------------------------
+
+3/11 Testing: voice_device_core
+3/11 Test: voice_device_core
+Command: "$PROJECT/host/.build/host/bin/VoiceNode.exe" "$PROJECT/host/RobotHost-Cloud" "$PROJECT/host/.build/host/voice-fixture"
+Directory: $PROJECT/host/.build/host
+"voice_device_core" start time: Dec 22 14:38 中国标准时间
+Output:
+----------------------------------------------------------
+Unconfigured release: 830 ms button hold, no firmware recording ticks
+loaded: $PROJECT\host\RobotHost-Cloud\onnxruntime.dll
+Firmware hold -> VAD 89 blocks -> mTLS -> mock ASR -> 300 s on screen -> mock SSE -> 35888 samples, 11369 noncentral, blocked re-press; cover cancelled before submission
+Firmware office press: recognition, timer and screen without loudspeaker OK
+loaded: $PROJECT\host\.build\host\voice-fixture\onnxruntime.dll
+VoiceNode PASS (Windows native firmware core, software-paced, no cloud or hardware)
+<end of output>
+Test time =  13.50 sec
+----------------------------------------------------------
+Test Passed.
+"voice_device_core" end time: Dec 22 14:38 中国标准时间
+"voice_device_core" time elapsed: 00:00:13
+----------------------------------------------------------
+
+4/11 Testing: lean_release
+4/11 Test: lean_release
+Command: "$PROJECT/host/.build/host/bin/SpeechSim.exe" "$PROJECT/host/RobotHost-Cloud" "$PROJECT/host/.deps" "--lean"
+Directory: $PROJECT/host/.build/host
+"lean_release" start time: Dec 22 14:38 中国标准时间
+Output:
+----------------------------------------------------------
+loaded: $PROJECT\host\RobotHost-Cloud\onnxruntime.dll
+release-lean-1fps seconds=7.234 CPU=0.432% private_MiB(mean/last/max)=14.314/13.707/35.012 threads(last/max)=7/7 handles(first/last/max)=186/187/187 lifetime_peak_commit=38.254
+loaded: $PROJECT\host\RobotHost-Cloud\onnxruntime.dll
+Actual cloud package: no captured audio requested when unconfigured, vision running, clean exit OK
+SpeechSim PASS (no provider request or physical speaker)
+<end of output>
+Test time =   7.86 sec
+----------------------------------------------------------
+Test Passed.
+"lean_release" end time: Dec 22 14:38 中国标准时间
+"lean_release" time elapsed: 00:00:07
+----------------------------------------------------------
+
+5/11 Testing: speech_integration
+5/11 Test: speech_integration
+Command: "$PROJECT/host/.build/host/bin/SpeechSim.exe" "$PROJECT/host/.build/host/voice-fixture" "$PROJECT/host/.deps"
+Directory: $PROJECT/host/.build/host
+"speech_integration" start time: Dec 22 14:38 中国标准时间
+Output:
+----------------------------------------------------------
+loaded: $PROJECT\host\.build\host\voice-fixture\onnxruntime.dll
+simulated-cloud-turn seconds=5.328 CPU=0.073% private_MiB(mean/last/max)=11.033/10.824/11.305 threads(last/max)=7/7 handles(first/last/max)=186/186/186 lifetime_peak_commit=11.539
+loaded: $PROJECT\host\.build\host\voice-fixture\onnxruntime.dll
+Mock ASR (synthetic 71680 B) -> timer 300 s -> mock TTS (106776 B at 24 kHz) -> mTLS -> firmware Playback 112 blocks, 35840 samples, 11369 noncentral; audio restored
+No unsolicited/silent upload, privacy/STOP/meeting cancellation, auth, JSON, unknown command, truncated SSE, timeout OK
+loaded: $PROJECT\host\.build\host\voice-fixture\onnxruntime.dll
+Office ASR without playback, quota, lock/reconnect, no speech DLLs or replay, lifecycle-only log OK
+SpeechSim PASS (no provider request or physical speaker)
+<end of output>
+Test time =  36.85 sec
+----------------------------------------------------------
+Test Passed.
+"speech_integration" end time: Dec 22 14:39 中国标准时间
+"speech_integration" time elapsed: 00:00:36
+----------------------------------------------------------
+
+6/11 Testing: cloud_settings
+6/11 Test: cloud_settings
+Command: "$PROJECT/host/.build/host/bin/SettingsUI.exe" "$PROJECT/host/RobotHost-Cloud/RobotHost.exe"
+Directory: $PROJECT/host/.build/host
+"cloud_settings" start time: Dec 22 14:39 中国标准时间
+Output:
+----------------------------------------------------------
+PASS cloud UI: default off, both cancels, opt-in, saved key not read back, isolated office, delete/revoke, exit
+<end of output>
+Test time =   4.37 sec
+----------------------------------------------------------
+Test Passed.
+"cloud_settings" end time: Dec 22 14:39 中国标准时间
+"cloud_settings" time elapsed: 00:00:04
+----------------------------------------------------------
+
+7/11 Testing: sapi_memory
+7/11 Test: sapi_memory
+Command: "$PROJECT/host/.build/host/bin/SapiTests.exe"
+Directory: $PROJECT/host/.build/host
+"sapi_memory" start time: Dec 22 14:39 中国标准时间
+Output:
+----------------------------------------------------------
+null sink + unavailable language rejected, zh-CN SAPI to memory, 98074 PCM bytes; purge OK
+<end of output>
+Test time =   0.24 sec
+----------------------------------------------------------
+Test Passed.
+"sapi_memory" end time: Dec 22 14:39 中国标准时间
+"sapi_memory" time elapsed: 00:00:00
+----------------------------------------------------------
+
+8/11 Testing: usb_handover
+8/11 Test: usb_handover
+Command: "$PROJECT/host/.build/host/bin/LinkTests.exe"
+Directory: $PROJECT/host/.build/host
+"usb_handover" start time: Dec 22 14:39 中国标准时间
+Output:
+----------------------------------------------------------
+USB pairing challenge and physical confirmation OK
+no USB_VALID, TCP preserved OK
+charge-only cable, 2 s authenticated handover, removal, fresh sessions OK
+<end of output>
+Test time =   4.23 sec
+----------------------------------------------------------
+Test Passed.
+"usb_handover" end time: Dec 22 14:39 中国标准时间
+"usb_handover" time elapsed: 00:00:04
+----------------------------------------------------------
+
+9/11 Testing: core
+9/11 Test: core
+Command: "$PROJECT/host/.build/host/bin/UnitTests.exe"
+Directory: $PROJECT/host/.build/host
+"core" start time: Dec 22 14:39 中国标准时间
+Output:
+----------------------------------------------------------
+frame OK
+ICS OK
+behavior OK
+voice OK
+Legacy PC voice permission isolated; home device speech opt-in, revoke, office mute OK
+async WinHTTP loopback, timeout, cancellation and cap OK
+SQLite/DPAPI OK
+mutual TLS, short reads, pairing and untrusted pins OK
+<end of output>
+Test time =   0.17 sec
+----------------------------------------------------------
+Test Passed.
+"core" end time: Dec 22 14:39 中国标准时间
+"core" time elapsed: 00:00:00
+----------------------------------------------------------
+
+10/11 Testing: loopback
+10/11 Test: loopback
+Command: "$PROJECT/host/.build/host/bin/DeviceSim.exe" "$PROJECT/host/RobotHost" "$PROJECT/host/.deps"
+Directory: $PROJECT/host/.build/host
+"loopback" start time: Dec 22 14:39 中国标准时间
+Output:
+----------------------------------------------------------
+isolated data: $PROJECT\host\.build\host\bin\test-data\模拟-772575900\RobotHost
+loaded: $PROJECT\host\RobotHost\onnxruntime.dll
+offline seconds=3.922 CPU=0.000% private_MiB(mean/last/max)=10.621/10.621/10.621 threads(last/max)=6/6 handles(first/last/max)=198/198/198 lifetime_peak_commit=10.688
+new TLS session 1
+loaded: $PROJECT\host\RobotHost\onnxruntime.dll
+office-1fps seconds=4.234 CPU=0.400% private_MiB(mean/last/max)=15.166/14.023/34.379 threads(last/max)=7/7 handles(first/last/max)=207/207/207 lifetime_peak_commit=37.906
+loaded: $PROJECT\host\RobotHost\onnxruntime.dll
+tracking+ID seconds=12.781 CPU=1.538% private_MiB(mean/last/max)=46.344/13.957/76.246 threads(last/max)=7/7 handles(first/last/max)=207/207/207 lifetime_peak_commit=82.398
+tracks=58 identities=1 status=2
+sface.unload after 10078 ms
+push-to-talk seconds=5.765 CPU=1.107% private_MiB(mean/last/max)=61.058/62.637/65.375 threads(last/max)=7/7 handles(first/last/max)=207/207/207 lifetime_peak_commit=82.398
+loaded: $PROJECT\host\RobotHost\onnxruntime.dll
+speech-idle seconds=29.031 CPU=0.022% private_MiB(mean/last/max)=62.689/62.699/62.699 threads(last/max)=9/9 handles(first/last/max)=207/207/207 lifetime_peak_commit=82.398
+zipformer.unload after 30047 ms
+loaded: $PROJECT\host\RobotHost\onnxruntime.dll
+privacy, office/meeting/home, low battery and STOP OK
+DeviceSim: no legacy audio, credit stall -> cancel, new SAPI phrase accepted, 331 frames incl. stall, ASR enabled again
+new TLS session 2
+new TLS session 3
+new TLS session 4
+WTS/power messages, generation rejection, 3 s heartbeat recovery OK
+DeviceSim PASS
+<end of output>
+Test time =  72.50 sec
+----------------------------------------------------------
+Test Passed.
+"loopback" end time: Dec 22 14:40 中国标准时间
+"loopback" time elapsed: 00:01:12
+----------------------------------------------------------
+
+11/11 Testing: inference
+11/11 Test: inference
+Command: "$PROJECT/host/.build/host/bin/ModelTests.exe" "$PROJECT/host/RobotHost/models" "$PROJECT/host/.deps"
+Directory: $PROJECT/host/.build/host
+"inference" start time: Dec 22 14:40 中国标准时间
+Output:
+----------------------------------------------------------
+YuNet QVGA: score=0.947174 center=0.472639,0.420831 private=13.2852 MiB
+SFace VGA: 128 values, private=52.5195 MiB
+SFace same fixture QVGA/VGA cosine=0.987385
+Zipformer test_wavs/0.wav: 对我做了介绍那么我想说的是大家如果对我的研究感兴趣, private=62.5586 MiB
+after release: 14.8164 MiB
+<end of output>
+Test time =   1.81 sec
+----------------------------------------------------------
+Test Passed.
+"inference" end time: Dec 22 14:40 中国标准时间
+"inference" time elapsed: 00:00:01
+----------------------------------------------------------
+
+End testing: Dec 22 14:40 中国标准时间

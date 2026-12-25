@@ -1,0 +1,2 @@
+# Compile coverage only. Never changes the release gates in the main build.
+CONFIG_ROBOT_CAM_COMPATIBLE=y

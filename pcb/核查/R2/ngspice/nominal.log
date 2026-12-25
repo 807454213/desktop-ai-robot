@@ -1,0 +1,29 @@
+
+Note: No compatibility mode selected!
+
+
+Circuit: r2 - averaged power budget and finite source response sensitivity
+
+Doing analysis at TEMP = 27.000000 and TNOM = 27.000000
+
+Using transient initial conditions
+
+No. of Data Rows : 9036
+
+  Measurements for Transient Analysis
+
+v5_min              =  4.886545e+00 at=  2.000000e-04
+head_min            =  3.012744e+00 at=  1.800000e-04
+run_min             =  3.519318e+00 at=  1.001064e-04
+bat_neg             =  -2.440711e+00 at=  1.001064e-04
+
+
+Total analysis time (seconds) = 0.052
+
+Total elapsed time (seconds) = 0.068 
+
+Total DRAM available = 15774.172 MB.
+DRAM currently available = 2319.797 MB.
+Maximum ngspice program size =    8.457 MB.
+Current ngspice program size =    8.453 MB.
+

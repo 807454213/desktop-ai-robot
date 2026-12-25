@@ -1,0 +1,27 @@
+Test project D:/MySpace/DIY_items/desktop-ai-robot/firmware/build-native
+      Start  1: screen
+ 1/11 Test  #1: screen ...........................   Passed    0.04 sec
+      Start  2: framing
+ 2/11 Test  #2: framing ..........................   Passed    0.01 sec
+      Start  3: motion
+ 3/11 Test  #3: motion ...........................   Passed    0.01 sec
+      Start  4: handoff
+ 4/11 Test  #4: handoff ..........................   Passed    0.01 sec
+      Start  5: privacy
+ 5/11 Test  #5: privacy ..........................   Passed    0.01 sec
+      Start  6: offline
+ 6/11 Test  #6: offline ..........................   Passed    0.01 sec
+      Start  7: media
+ 7/11 Test  #7: media ............................   Passed    0.01 sec
+      Start  8: playback
+ 8/11 Test  #8: playback .........................   Passed    0.01 sec
+      Start  9: mutual_tls
+ 9/11 Test  #9: mutual_tls .......................   Passed    0.08 sec
+      Start 10: usb_pair_handoff
+10/11 Test #10: usb_pair_handoff .................   Passed   12.47 sec
+      Start 11: robot_host
+11/11 Test #11: robot_host .......................   Passed   39.07 sec
+
+100% tests passed, 0 tests failed out of 11
+
+Total Test time (real) =  51.75 sec

@@ -1,0 +1,7 @@
+7c355bd5a3cfe08ce00ab4441e042b8c72313d29fb290f66af416093988bbe03
+P01 JH.2 JH.5 U12.1 U12.40 U12.41 GND mOhm 3.845
+P01 JH.2 JH.5 U12.41 GND mOhm 33.188
+P01 JH.2 JH.5 U13.5 GND mOhm 10.925
+P01 JH.2 JH.5 J2.2 J2.15 GND mOhm 21.985
+P01 CAM islands by net, including unique NC: 70 shorts/splits: 0/0
+U6: 8 paste pads, mask bridges 0.0984 mm

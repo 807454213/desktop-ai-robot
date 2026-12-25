@@ -1,0 +1,27 @@
+RobotHost 1.1 x64 · 21 files · original / ZIP / unpacked identical · CRC OK
+
+19411f0b6048e80224968acdc5ee930360623f1656921138c1cff4cbfa8eaf75  RobotHost-Cloud.zip
+ZIP 43190908 bytes, uncompressed 57262688 bytes
+
+bytes       SHA256                                                            path
+   2106880  a0ce9730215722388bf73dfed0748614421686b42f6ddfe39f3dcbbc67a33471  RobotHost-Cloud/RobotHost.exe
+     10280  074e6e32c86a4c0ef8b3ed25b721ca23aca83df277cd88106ef7177c354615ff  RobotHost-Cloud/licenses/json-3.12.0/Apache-2.0.txt
+      1460  5a93d5831e1297ab10fe643e1a631e83be392896da14ee2951285a79012df69d  RobotHost-Cloud/licenses/json-3.12.0/BSD-3-Clause.txt
+     34670  b6a8bf63ae2c95b0aa256ee774680d7bd18f21f457da75466f7610b3b16acc4e  RobotHost-Cloud/licenses/json-3.12.0/GPL-3.0-only.txt
+      1076  46a65cffd1ea955132d95a8dd921640714a8d6b537d2e4e482d31145ae95b603  RobotHost-Cloud/licenses/json-3.12.0/LICENSE.MIT
+      1078  b85dcd3e453d05982552c52b5fc9e0bdd6d23c6f8e844b984a88af32570b0cc0  RobotHost-Cloud/licenses/json-3.12.0/MIT.txt
+      5620  2189dc45a8fe96204069f8124caa53a148dfdc193f50f584c6ca7849a6072872  RobotHost-Cloud/licenses/libjpeg-turbo-3.1.2/LICENSE.md
+     12799  75815e3bf6484201a3c3d17a1bbf10f2e8e3237f84df10a2357ea896db2a81d6  RobotHost-Cloud/licenses/libjpeg-turbo-3.1.2/README.ijg
+     29852  9b405ef4c89342f5eae1dd828882f931747f71001cfba7d114801039b52ad09b  RobotHost-Cloud/licenses/mbedtls-3.6.8/LICENSE
+      1094  c250d6278f0b47a6439fb7592b08b58a55eb9f535aa49a1db63211c3f982b674  RobotHost-Cloud/licenses/onnxruntime-win-x64-1.23.2/LICENSE
+    333022  e00f828e0a33de591a355ae6606d2625f5758da7d2c844db7821c9dd3e3647b6  RobotHost-Cloud/licenses/onnxruntime-win-x64-1.23.2/ThirdPartyNotices.txt
+     11358  cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30  RobotHost-Cloud/licenses/sface.license
+      1085  c83b8120c50ccbd4c4f96edf53141bdd566ebb8f8e9227e415326aa1b1aba958  RobotHost-Cloud/licenses/yunet.license
+    232589  8f2383e4dd3cfbb4553ea8718107fc0423210dc964f9f4280604804ed2552fa4  RobotHost-Cloud/models/face_detection_yunet_2023mar.onnx
+  38696353  0ba9fbfa01b5270c96627c4ef784da859931e02f04419c829e83484087c34e79  RobotHost-Cloud/models/face_recognition_sface_2021dec.onnx
+    557728  0f885b509a685d2bbfa652fed26b5fb31d88fbdab0a978c641d1c7b8aa460aa9  RobotHost-Cloud/msvcp140.dll
+     35952  bfad5aef4c63a669e3c140655cdfdf395b6c979b400a447bd5dcb65ed8826c3d  RobotHost-Cloud/msvcp140_1.dll
+  14186016  dec964ab1ee36cc9b0ae247d13b376627992fc57dec0454354017ab8fd84f1ea  RobotHost-Cloud/onnxruntime.dll
+    829440  79d16ac060af94f464cacc7d4c11b1e4a2a4c16427a62a18a431ca10de8202c4  RobotHost-Cloud/turbojpeg.dll
+    124544  d5e4d9a3e835fa679450145d6a7d94e36573a509317111904d9b3712c30d9066  RobotHost-Cloud/vcruntime140.dll
+     49792  1f2d41c4aa5db0bc33ebf7b66d72943a817d7ce6cbe880502a9403823633093f  RobotHost-Cloud/vcruntime140_1.dll

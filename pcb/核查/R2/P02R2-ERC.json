@@ -1,0 +1,51 @@
+{
+  "passErrors": true,
+  "all": [
+    {
+      "type": "warn",
+      "rule": "ATTRMATCHCODE",
+      "primitives": [
+        {
+          "primitiveId": "4e8cabaa06f068c3",
+          "sheet": "cc36adc779d92d08",
+          "name": "J1($3I1)"
+        },
+        {
+          "primitiveId": "a5ba98b82c47bcbb",
+          "sheet": "cc36adc779d92d08",
+          "name": "SW1($3I17)"
+        },
+        {
+          "primitiveId": "db942ad72b2a953f",
+          "sheet": "cc36adc779d92d08",
+          "name": "Q3($3I18)"
+        },
+        {
+          "primitiveId": "4d80fdbf54b9a3ed",
+          "sheet": "cc36adc779d92d08",
+          "name": "Q4($3I19)"
+        },
+        {
+          "primitiveId": "f6e307768b097539",
+          "sheet": "cc36adc779d92d08",
+          "name": "Q5($3I20)"
+        },
+        {
+          "primitiveId": "cef91c93ce64ddb4",
+          "sheet": "42a5b4863204aeb5",
+          "name": "J4($1I24)"
+        },
+        {
+          "primitiveId": "5ed8812549c4d0b1",
+          "sheet": "4cc4bf2d8f3d3c2a",
+          "name": "U3($2I16)"
+        },
+        {
+          "primitiveId": "dd758e3657786c75",
+          "sheet": "4cc4bf2d8f3d3c2a",
+          "name": "C21($2I26)"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,101 @@
+2026-12-22 · ctest --repeat until-fail:25 -R voice_http_loopback and ctest -V -R "voice_http_loopback|cloud_codec". Offline. No remote provider or real keys.
+
+Test project $PROJECT/host/.build/host
+    Start 1: voice_http_loopback
+    Test #1: voice_http_loopback ..............   Passed    0.82 sec
+    Start 1: voice_http_loopback
+    Test #1: voice_http_loopback ..............   Passed    0.70 sec
+    Start 1: voice_http_loopback
+    Test #1: voice_http_loopback ..............   Passed    0.71 sec
+    Start 1: voice_http_loopback
+    Test #1: voice_http_loopback ..............   Passed    0.72 sec
+    Start 1: voice_http_loopback
+    Test #1: voice_http_loopback ..............   Passed    0.70 sec
+    Start 1: voice_http_loopback
+    Test #1: voice_http_loopback ..............   Passed    0.67 sec
+    Start 1: voice_http_loopback
+    Test #1: voice_http_loopback ..............   Passed    0.68 sec
+    Start 1: voice_http_loopback
+    Test #1: voice_http_loopback ..............   Passed    0.70 sec
+    Start 1: voice_http_loopback
+    Test #1: voice_http_loopback ..............   Passed    0.70 sec
+    Start 1: voice_http_loopback
+    Test #1: voice_http_loopback ..............   Passed    0.70 sec
+    Start 1: voice_http_loopback
+    Test #1: voice_http_loopback ..............   Passed    0.69 sec
+    Start 1: voice_http_loopback
+    Test #1: voice_http_loopback ..............   Passed    0.67 sec
+    Start 1: voice_http_loopback
+    Test #1: voice_http_loopback ..............   Passed    0.68 sec
+    Start 1: voice_http_loopback
+    Test #1: voice_http_loopback ..............   Passed    0.71 sec
+    Start 1: voice_http_loopback
+    Test #1: voice_http_loopback ..............   Passed    0.70 sec
+    Start 1: voice_http_loopback
+    Test #1: voice_http_loopback ..............   Passed    0.67 sec
+    Start 1: voice_http_loopback
+    Test #1: voice_http_loopback ..............   Passed    0.71 sec
+    Start 1: voice_http_loopback
+    Test #1: voice_http_loopback ..............   Passed    0.70 sec
+    Start 1: voice_http_loopback
+    Test #1: voice_http_loopback ..............   Passed    0.67 sec
+    Start 1: voice_http_loopback
+    Test #1: voice_http_loopback ..............   Passed    0.70 sec
+    Start 1: voice_http_loopback
+    Test #1: voice_http_loopback ..............   Passed    0.69 sec
+    Start 1: voice_http_loopback
+    Test #1: voice_http_loopback ..............   Passed    0.70 sec
+    Start 1: voice_http_loopback
+    Test #1: voice_http_loopback ..............   Passed    0.68 sec
+    Start 1: voice_http_loopback
+    Test #1: voice_http_loopback ..............   Passed    0.70 sec
+    Start 1: voice_http_loopback
+1/1 Test #1: voice_http_loopback ..............   Passed    0.68 sec
+
+100% tests passed, 0 tests failed out of 1
+
+Total Test time (real) =  17.46 sec
+UpdateCTestConfiguration  from :$PROJECT/host/.build/host/DartConfiguration.tcl
+Test project $PROJECT/host/.build/host
+Constructing a list of tests
+Done constructing a list of tests
+Updating test list for fixtures
+Added 0 tests to meet fixture requirements
+Checking test dependency graph...
+Checking test dependency graph end
+test 1
+    Start 1: voice_http_loopback
+
+1: Test command: $PROJECT\host\.build\host\bin\VoiceHttpTests.exe
+1: Working Directory: $PROJECT/host/.build/host
+1: Test timeout computed to be: 35
+1: test asr status=200 response=103
+1: test tts status=200 response=65280
+1: test asr status=401 response=2
+1: test tts status=403 response=2
+1: test tts status=429 response=2
+1: test tts status=307 response=0
+1: test tts status=200 response=0
+1: test asr status=200 response=65537
+1: WinHTTP loopback: ASR 15 s request, split JSON/chunked SSE, auth, limit, no redirect, MIME, size OK
+1/2 Test #1: voice_http_loopback ..............   Passed    0.67 sec
+test 2
+    Start 2: cloud_codec_and_permissions
+
+2: Test command: $PROJECT\host\.build\host\bin\CloudTests.exe
+2: Working Directory: $PROJECT/host/.build/host
+2: Test timeout computed to be: 25
+2: ASR WAV payload, 15 s cap, silent/oversize/partial errors and command parser OK
+2: 24->16 kHz: 1kHz rms=11313.4, 10.5kHz alias rms=0
+2: SSE chunks, URI ignored, final stop, 30 s boundary, rejection and playback OK
+2: No inherited consent, DPAPI separation, mode change, workspace binding, persistent quota OK
+2: Real WinHTTP to stalled localhost TLS, timeout and cancellation OK
+2/2 Test #2: cloud_codec_and_permissions ......   Passed    0.26 sec
+
+The following tests passed:
+	voice_http_loopback
+	cloud_codec_and_permissions
+
+100% tests passed, 0 tests failed out of 2
+
+Total Test time (real) =   0.94 sec

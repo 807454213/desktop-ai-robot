@@ -1,0 +1,22 @@
+{
+  "size": [
+    75,
+    50
+  ],
+  "sha256": "8bcc301f855eb41316a570d74618b9cab461699cea6464c53487bd2f51dfe08e",
+  "objects": {
+    "GTL": 2287,
+    "GBL": 825,
+    "GTO": 3461,
+    "GBO": 737,
+    "GTS": 245,
+    "GBS": 39,
+    "GTP": 208,
+    "GBP": 2,
+    "GKO": 8,
+    "Drill_PTH_Through.DRL": 189,
+    "Drill_NPTH_Through.DRL": 6,
+    "Drill_PTH_Through_Via.DRL": 156
+  },
+  "pcb_sha256": "b94d004cea5938468edb5780028331d8aa41dee50e0adb9c844c6adf0061f68d"
+}

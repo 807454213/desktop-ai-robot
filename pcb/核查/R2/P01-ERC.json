@@ -1,0 +1,31 @@
+{
+  "passErrors": true,
+  "all": [
+    {
+      "type": "warn",
+      "rule": "ATTRMATCHCODE",
+      "primitives": [
+        {
+          "primitiveId": "cdb91aad0ac9080d",
+          "sheet": "a9642eeb57df5285",
+          "name": "U5($1I8)"
+        },
+        {
+          "primitiveId": "3dc94b2c773910bb",
+          "sheet": "a9642eeb57df5285",
+          "name": "U6($1I11)"
+        },
+        {
+          "primitiveId": "665207c18b5097d4",
+          "sheet": "a9642eeb57df5285",
+          "name": "J2($1I29)"
+        },
+        {
+          "primitiveId": "c831c9375d452012",
+          "sheet": "a9642eeb57df5285",
+          "name": "SW2($1I30)"
+        }
+      ]
+    }
+  ]
+}

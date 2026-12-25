@@ -1,0 +1,31 @@
+R2 - averaged power budget and finite source response sensitivity
+* 3.8 V battery model, 115 mOhm common path including J4, BAT, SYS etc.
+* 0.6 A logic / 85 percent, servo / 80 percent, no USB assistance
+Vcell cell 0 3.8
+Rs cell run 115m
+Rlogic run logic 8.19m
+Rboost run boost 10.22m
+Blogic logic 0 I=3.192*0.6/(0.85*max(v(logic),2.0))
+Vcommand cmd 0 pulse(0.5 1.5 100u 0.1u 0.1u 1m 3m)
+Bboost boost 0 I=5.04*v(cmd)/(0.8*max(v(boost),2.0))
+* Independent U12 low-corner dropout sensitivity, 80 mOhm for harness/contacts/returns
+Vref ref 0 PWL(0 3.121 100u 3.121 100.1u 3.101 180u 3.101 181u 3.121)
+Rfb ref jb 17.77m
+Rwire jb jh 80m
+Rpcb jh head 12.55m
+Chead head 0 20u
+Ihead head 0 pulse(0.4 0.8 100u 0.1u 0.1u 1m 3m)
+* Independent output rail. Initially 0.5 A. Converter supplies delta after gap.
+* Capacitor supplies current deficit. Recharge modeled as a gradual 0.5ms correction.
+Iservo j5 0 PWL(0 .5 100u .5 100.1u 1.5)
+Rout v5 j5 6.29m
+Rret g5 0 2.227m
+Rser vc v5 40m
+Cbulk vc g5 400u IC=5.04
+Ifeed g5 v5 PWL(0 .5 200u .5 200.1u 1.7 700u 1.7 700.1u 1.5)
+.tran 0.1u 900u uic
+.meas tran V5_MIN min v(j5) from=90u to=850u
+.meas tran HEAD_MIN min v(head) from=90u to=850u
+.meas tran RUN_MIN min v(run) from=90u to=850u
+.meas tran BAT_NEG min i(Vcell) from=90u to=850u
+.end

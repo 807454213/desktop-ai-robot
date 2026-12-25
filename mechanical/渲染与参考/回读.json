@@ -1,0 +1,155 @@
+{
+  "parts": 73,
+  "solids": 76,
+  "hits": {},
+  "gap_mm": {
+    "ClipLB-LCD1": 0.0,
+    "ClipLB-Cowl": 0.0,
+    "ClipLT-LCD1": 0.0,
+    "ClipLT-Cowl": 0.0,
+    "ClipRB-LCD1": 0.0,
+    "ClipRB-Cowl": 0.0,
+    "ClipRT-LCD1": 0.0,
+    "ClipRT-Cowl": 0.0,
+    "LCD1-Glass": 1.38,
+    "LCD1-Trim": 0.25,
+    "LCD1-LensRim": 2.6325,
+    "LCD1-Lens": 3.1338,
+    "LCD1-CAM1": 0.48,
+    "LCD1-ClipLB": 0.0,
+    "LCD1-ClipLT": 0.0,
+    "LCD1-ClipRB": 0.0,
+    "LCD1-ClipRT": 0.0,
+    "LCD1-Cowl": 0.45
+  },
+  "stl": {
+    "主件/BaseTray.stl": [
+      true,
+      13637.695
+    ],
+    "主件/Dock.stl": [
+      true,
+      32006.256
+    ],
+    "附件/FrontBadge.stl": [
+      true,
+      74.662
+    ],
+    "主件/Hatch.stl": [
+      true,
+      2418.085
+    ],
+    "主件/IdlerSeat.stl": [
+      true,
+      1900.308
+    ],
+    "附件/LensRim.stl": [
+      true,
+      21.965
+    ],
+    "附件/RearCabinet.stl": [
+      true,
+      1342.214
+    ],
+    "主件/RearCover.stl": [
+      true,
+      14675.16
+    ],
+    "附件/Seam.stl": [
+      true,
+      4711.682
+    ],
+    "附件/SoleReturn.stl": [
+      true,
+      6538.689
+    ],
+    "附件/SpeakerMesh.stl": [
+      true,
+      148.328
+    ],
+    "主件/Stem.stl": [
+      true,
+      8682.477
+    ],
+    "主件/TiltSeat.stl": [
+      true,
+      2719.071
+    ],
+    "附件/Trim.stl": [
+      true,
+      4186.878
+    ],
+    "附件/UnderChin.stl": [
+      true,
+      984.473
+    ],
+    "附件/Vents-1.stl": [
+      true,
+      270.639
+    ],
+    "附件/Vents1.stl": [
+      true,
+      270.639
+    ],
+    "附件/YawBoot.stl": [
+      true,
+      2186.024
+    ],
+    "主件/YawSeat.stl": [
+      true,
+      5120.263
+    ],
+    "主件/IdlerSpacer.stl": [
+      true,
+      464.261
+    ],
+    "操作件/Privacy_Fork.stl": [
+      true,
+      343.624
+    ],
+    "操作件/Privacy_Guide.stl": [
+      true,
+      265.929
+    ],
+    "操作件/Privacy_Handle.stl": [
+      true,
+      81.634
+    ],
+    "操作件/Privacy_Keep_A.stl": [
+      true,
+      31.767
+    ],
+    "操作件/Privacy_Keep_B.stl": [
+      true,
+      31.767
+    ],
+    "操作件/Talk_Cap.stl": [
+      true,
+      83.214
+    ],
+    "操作件/Talk_Pushrod.stl": [
+      true,
+      359.758
+    ],
+    "主件/ClipLB.stl": [
+      true,
+      528.78
+    ],
+    "主件/ClipLT.stl": [
+      true,
+      510.155
+    ],
+    "主件/ClipRB.stl": [
+      true,
+      311.42
+    ],
+    "主件/ClipRT.stl": [
+      true,
+      302.826
+    ],
+    "主件/Cowl.stl": [
+      true,
+      24561.327
+    ]
+  }
+}

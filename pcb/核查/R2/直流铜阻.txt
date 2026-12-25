@@ -1,0 +1,25 @@
+74b68123f1b49ef3524061b4ba5a69b7e006aff0f038f3b8446994c0e45fbe4f
+P01 3V3_H JH.1 -> U12.2 mOhm (80/40 um) 12.9 12.55
+P01 3V3_H JH.1 -> SW2.1 mOhm (80/40 um) 53.51 51.85
+P01 3V3_SENS SW2.2 -> J2.11 mOhm (80/40 um) 25.58 24.44
+P01 CAM islands by net, including unique NC: 70 shorts/splits: 0/0
+U6: 8 paste pads, mask bridges 0.0984 mm
+8bcc301f855eb41316a570d74618b9cab461699cea6464c53487bd2f51dfe08e
+P02 BAT J4.3 -> U1.13 U1.14 mOhm (80/40 um) 11.07 10.86
+P02 SYS U1.15 U1.16 -> Q3.2 Q4.2 mOhm (80/40 um) 7.35 7.37
+P02 RUN Q3.3 Q4.3 -> L3.1 mOhm (80/40 um) 10.35 10.22
+   drop from R29.1 to sink, mV/A 7.7 7.59
+P02 RUN Q3.3 Q4.3 -> U2.4 mOhm (80/40 um) 8.31 8.19
+   drop from R29.1 to sink, mV/A 4.52 4.5
+P02 V5S U3.3 -> J5.2 mOhm (80/40 um) 6.66 6.29
+   drop from R31.1 to sink, mV/A 6.29 5.94
+P02 V5S U3.3 -> J6.2 mOhm (80/40 um) 2.7 2.57
+   drop from R31.1 to sink, mV/A 2.33 2.21
+P02 3V3 L2.2 -> JB.1 mOhm (80/40 um) 30.81 30.39
+   drop from R27.1 to sink, mV/A 17.96 17.77
+P02 VBUS_RAW J1.A4B9 J1.B4A9 -> Q5.2 mOhm (80/40 um) 36.07 35.36
+P02 CHG_IN Q5.3 -> U7.6 mOhm (80/40 um) 5.17 5.17
+P02 CHG_VBUS U7.1 -> U1.24 mOhm (80/40 um) 5.87 5.73
+P02 CAM islands by net, including unique NC: 53 shorts/splits: 0/0
+U1 thermal vias 6
+U7 thermal vias 0

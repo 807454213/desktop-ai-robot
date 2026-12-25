@@ -1,0 +1,43 @@
+menu "RobotDevice / board release gates"
+    config ROBOT_PATH_MOHM
+        int "Measured worst-case source + path resistance in milliohms (0 locks motion)"
+        range 0 1000
+        default 0
+    config ROBOT_START_MA
+        int "Peak load in mA, no lower than the design scenario"
+        range 2540 10000
+        default 2540
+    config ROBOT_SETTLE_MS
+        int "Measured 5 V startup time including margin in ms (0 locks motion)"
+        range 0 1000
+        default 0
+    config ROBOT_PAN_SIGN
+        bool "Reverse pan direction"
+        default n
+    config ROBOT_TILT_SIGN
+        bool "Reverse tilt direction"
+        default n
+    config ROBOT_PAN_CENTER
+        int "Calibrated pan neutral pulse, us"
+        range 1400 1600
+        default 1500
+    config ROBOT_TILT_CENTER
+        int "Calibrated tilt neutral pulse, us"
+        range 1400 1600
+        default 1500
+    config ROBOT_BACKLIGHT_PERCENT
+        int "Verified active-high logic backlight duty (0 holds BL low)"
+        range 0 100
+        default 0
+    config ROBOT_CAM_COMPATIBLE
+        bool "Enable OV2640 after verifying pinout, supply rails and SCCB levels"
+        default n
+    config ROBOT_UTC_MINUTES
+        int "Local UTC offset in minutes"
+        range -720 840
+        default 480
+    config ROBOT_PORT
+        int "RobotHost TCP listener port"
+        range 1024 65535
+        default 7401
+endmenu

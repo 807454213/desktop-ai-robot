@@ -1,0 +1,41 @@
+2026-12-22 · 12 logical CPUs · Windows process metrics. Local and simulated speech services; simulated I/O excludes Internet and provider processing. The measuring process creates fixed test audio outside the target. Paths normalized.
+
+Comparison: identical 71680 B synthetic input, 10 turns, 12 processors
+loaded: $PROJECT\host\RobotHost\onnxruntime.dll
+loaded: $PROJECT\host\RobotHost\onnxruntime.dll
+loaded: $PROJECT\host\RobotHost\onnxruntime.dll
+asr-local seconds=23.875 CPU=0.480% private_MiB(mean/last/max)=62.908/63.047/66.324 threads(last/max)=7/7 handles(first/last/max)=186/187/187 lifetime_peak_commit=78.891
+asr-local seconds_wall=23.797 cpu_ms=1375.000 per_turn_ms=137.500 timer=10 playback=0 samples=0
+loaded: $PROJECT\host\.build\host\voice-fixture\onnxruntime.dll
+loaded: $PROJECT\host\.build\host\voice-fixture\onnxruntime.dll
+loaded: $PROJECT\host\.build\host\voice-fixture\onnxruntime.dll
+asr-simulated seconds=25.672 CPU=0.036% private_MiB(mean/last/max)=11.219/11.059/11.520 threads(last/max)=7/7 handles(first/last/max)=186/186/186 lifetime_peak_commit=11.520
+asr-simulated seconds_wall=25.609 cpu_ms=109.375 per_turn_ms=10.938 timer=10 playback=0 samples=0
+loaded: $PROJECT\host\RobotHost\onnxruntime.dll
+loaded: $PROJECT\host\RobotHost\onnxruntime.dll
+loaded: $PROJECT\host\RobotHost\onnxruntime.dll
+turn-local seconds=50.688 CPU=0.316% private_MiB(mean/last/max)=66.387/67.078/69.973 threads(last/max)=12/12 handles(first/last/max)=186/321/402 lifetime_peak_commit=75.160
+turn-local seconds_wall=50.594 cpu_ms=1921.875 per_turn_ms=192.188 timer=10 playback=10 samples=358400
+loaded: $PROJECT\host\.build\host\voice-fixture\onnxruntime.dll
+loaded: $PROJECT\host\.build\host\voice-fixture\onnxruntime.dll
+loaded: $PROJECT\host\.build\host\voice-fixture\onnxruntime.dll
+turn-simulated seconds=53.719 CPU=0.024% private_MiB(mean/last/max)=11.005/10.867/11.312 threads(last/max)=8/8 handles(first/last/max)=186/186/187 lifetime_peak_commit=11.590
+turn-simulated seconds_wall=53.656 cpu_ms=156.250 per_turn_ms=15.625 timer=10 playback=10 samples=358400
+SpeechSim PASS (no provider request or physical speaker)
+
+loaded: $PROJECT\host\.build\host\voice-fixture\onnxruntime.dll
+simulated-cloud-turn seconds=5.359 CPU=0.024% private_MiB(mean/last/max)=10.958/10.723/11.195 threads(last/max)=7/7 handles(first/last/max)=186/186/186 lifetime_peak_commit=11.504
+loaded: $PROJECT\host\.build\host\voice-fixture\onnxruntime.dll
+Mock ASR (synthetic 71680 B) -> timer 300 s -> mock TTS (106776 B at 24 kHz) -> mTLS -> firmware Playback 112 blocks, 35840 samples, 11369 noncentral; audio restored
+No unsolicited/silent upload, privacy/STOP/meeting cancellation, auth, JSON, unknown command, truncated SSE, timeout OK
+push-to-talk-mock seconds=59.375 CPU=0.022% private_MiB(mean/last/max)=11.104/10.637/11.500 threads(last/max)=7/8 handles(first/last/max)=186/188/189 lifetime_peak_commit=12.133
+loaded: $PROJECT\host\.build\host\voice-fixture\onnxruntime.dll
+loaded: $PROJECT\host\.build\host\voice-fixture\onnxruntime.dll
+Office ASR without playback, quota, lock/reconnect, no speech DLLs or replay, lifecycle-only log OK
+SpeechSim PASS (no provider request or physical speaker)
+
+loaded: $PROJECT\host\.build\cloud-work\zip-unpacked\RobotHost-Cloud\onnxruntime.dll
+release-lean-1fps seconds=600.093 CPU=0.352% private_MiB(mean/last/max)=14.571/13.832/38.133 threads(last/max)=6/8 handles(first/last/max)=186/183/187 lifetime_peak_commit=38.203
+loaded: $PROJECT\host\.build\cloud-work\zip-unpacked\RobotHost-Cloud\onnxruntime.dll
+Actual cloud package: no captured audio requested when unconfigured, vision running, clean exit OK
+SpeechSim PASS (no provider request or physical speaker)

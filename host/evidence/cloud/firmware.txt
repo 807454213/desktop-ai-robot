@@ -1,0 +1,211 @@
+2026-12-22 · Windows x64 · .\firmware\build.ps1 -TestOnly · No board, no flash, no cloud requests. Paths normalized.
+
+$PROJECT/firmware/build-native
+      Start  1: screen
+ 1/11 Test  #1: screen ...........................   Passed    0.04 sec
+      Start  2: framing
+ 2/11 Test  #2: framing ..........................   Passed    0.01 sec
+      Start  3: motion
+ 3/11 Test  #3: motion ...........................   Passed    0.01 sec
+      Start  4: handoff
+ 4/11 Test  #4: handoff ..........................   Passed    0.01 sec
+      Start  5: privacy
+ 5/11 Test  #5: privacy ..........................   Passed    0.01 sec
+      Start  6: offline
+ 6/11 Test  #6: offline ..........................   Passed    0.01 sec
+      Start  7: media
+ 7/11 Test  #7: media ............................   Passed    0.01 sec
+      Start  8: playback
+ 8/11 Test  #8: playback .........................   Passed    0.01 sec
+      Start  9: mutual_tls
+ 9/11 Test  #9: mutual_tls .......................   Passed    0.06 sec
+      Start 10: usb_pair_handoff
+10/11 Test #10: usb_pair_handoff .................   Passed    9.96 sec
+      Start 11: robot_host
+11/11 Test #11: robot_host .......................   Passed   38.99 sec
+
+100% tests passed, 0 tests failed out of 11
+
+Total Test time (real) =  49.12 sec
+
+Start testing: Dec 22 14:25 中国标准时间
+----------------------------------------------------------
+1/11 Testing: screen
+1/11 Test: screen
+Command: "$PROJECT/firmware/build-native/screen_check.exe"
+Directory: $PROJECT/firmware/build-native
+"screen" start time: Dec 22 14:25 中国标准时间
+Output:
+----------------------------------------------------------
+12 RGB565 views and font integrity OK
+<end of output>
+Test time =   0.04 sec
+----------------------------------------------------------
+Test Passed.
+"screen" end time: Dec 22 14:25 中国标准时间
+"screen" time elapsed: 00:00:00
+----------------------------------------------------------
+
+2/11 Testing: framing
+2/11 Test: framing
+Command: "$PROJECT/firmware/build-native/device_tests.exe" "framing"
+Directory: $PROJECT/firmware/build-native
+"framing" start time: Dec 22 14:25 中国标准时间
+Output:
+----------------------------------------------------------
+849 cuts plus PC decoder round trip
+<end of output>
+Test time =   0.01 sec
+----------------------------------------------------------
+Test Passed.
+"framing" end time: Dec 22 14:25 中国标准时间
+"framing" time elapsed: 00:00:00
+----------------------------------------------------------
+
+3/11 Testing: motion
+3/11 Test: motion
+Command: "$PROJECT/firmware/build-native/device_tests.exe" "motion"
+Directory: $PROJECT/firmware/build-native
+"motion" start time: Dec 22 14:25 中国标准时间
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.01 sec
+----------------------------------------------------------
+Test Passed.
+"motion" end time: Dec 22 14:25 中国标准时间
+"motion" time elapsed: 00:00:00
+----------------------------------------------------------
+
+4/11 Testing: handoff
+4/11 Test: handoff
+Command: "$PROJECT/firmware/build-native/device_tests.exe" "handoff"
+Directory: $PROJECT/firmware/build-native
+"handoff" start time: Dec 22 14:25 中国标准时间
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.01 sec
+----------------------------------------------------------
+Test Passed.
+"handoff" end time: Dec 22 14:25 中国标准时间
+"handoff" time elapsed: 00:00:00
+----------------------------------------------------------
+
+5/11 Testing: privacy
+5/11 Test: privacy
+Command: "$PROJECT/firmware/build-native/device_tests.exe" "privacy"
+Directory: $PROJECT/firmware/build-native
+"privacy" start time: Dec 22 14:25 中国标准时间
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.01 sec
+----------------------------------------------------------
+Test Passed.
+"privacy" end time: Dec 22 14:25 中国标准时间
+"privacy" time elapsed: 00:00:00
+----------------------------------------------------------
+
+6/11 Testing: offline
+6/11 Test: offline
+Command: "$PROJECT/firmware/build-native/device_tests.exe" "offline"
+Directory: $PROJECT/firmware/build-native
+"offline" start time: Dec 22 14:25 中国标准时间
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.01 sec
+----------------------------------------------------------
+Test Passed.
+"offline" end time: Dec 22 14:25 中国标准时间
+"offline" time elapsed: 00:00:00
+----------------------------------------------------------
+
+7/11 Testing: media
+7/11 Test: media
+Command: "$PROJECT/firmware/build-native/device_tests.exe" "media"
+Directory: $PROJECT/firmware/build-native
+"media" start time: Dec 22 14:25 中国标准时间
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.01 sec
+----------------------------------------------------------
+Test Passed.
+"media" end time: Dec 22 14:25 中国标准时间
+"media" time elapsed: 00:00:00
+----------------------------------------------------------
+
+8/11 Testing: playback
+8/11 Test: playback
+Command: "$PROJECT/firmware/build-native/device_tests.exe" "playback"
+Directory: $PROJECT/firmware/build-native
+"playback" start time: Dec 22 14:25 中国标准时间
+Output:
+----------------------------------------------------------
+<end of output>
+Test time =   0.01 sec
+----------------------------------------------------------
+Test Passed.
+"playback" end time: Dec 22 14:25 中国标准时间
+"playback" time elapsed: 00:00:00
+----------------------------------------------------------
+
+9/11 Testing: mutual_tls
+9/11 Test: mutual_tls
+Command: "$PROJECT/firmware/build-native/tls_checks.exe"
+Directory: $PROJECT/firmware/build-native
+"mutual_tls" start time: Dec 22 14:25 中国标准时间
+Output:
+----------------------------------------------------------
+M1 mTLS, USB exporter, two slots, wrong key rejection, key restore OK
+<end of output>
+Test time =   0.06 sec
+----------------------------------------------------------
+Test Passed.
+"mutual_tls" end time: Dec 22 14:25 中国标准时间
+"mutual_tls" time elapsed: 00:00:00
+----------------------------------------------------------
+
+10/11 Testing: usb_pair_handoff
+10/11 Test: usb_pair_handoff
+Command: "$PROJECT/firmware/build-native/tls_checks.exe" "handoff"
+Directory: $PROJECT/firmware/build-native
+"usb_pair_handoff" start time: Dec 22 14:25 中国标准时间
+Output:
+----------------------------------------------------------
+SAPI -> virtual CDC/mTLS -> PWM bit-exact: 36480 samples
+M1 link pairing, bad/good code, TCP to 2 s CDC to fresh TCP, blocked 128 KiB JPEG: lease cut and privacy abort OK
+<end of output>
+Test time =   9.96 sec
+----------------------------------------------------------
+Test Passed.
+"usb_pair_handoff" end time: Dec 22 14:25 中国标准时间
+"usb_pair_handoff" time elapsed: 00:00:09
+----------------------------------------------------------
+
+11/11 Testing: robot_host
+11/11 Test: robot_host
+Command: "$PROJECT/firmware/build-native/host_loop.exe" "$PROJECT/firmware/tests/../../host/RobotHost" "$PROJECT/firmware/tests/../../host/.deps"
+Directory: $PROJECT/firmware/build-native
+"robot_host" start time: Dec 22 14:25 中国标准时间
+Output:
+----------------------------------------------------------
+loaded: $PROJECT\host\RobotHost\onnxruntime.dll
+Real RobotHost TCP mTLS, TIME and policy OK
+JPEG x6 -> YuNet -> track=990,311 simulated EN/PAN/TILT ms=0/61/172
+SAPI -> RobotHost -> TCP/mTLS -> firmware PWM samples=102816 noncenter=45298 range=72..188 recording blocked during playback, policy restored
+20 ms VAD PCM x264 -> nonempty local ASR
+Synthetic command -> VAD x89 -> local Zipformer -> timer 300s -> spoken response, noncenter=11398, media restored
+Synthetic command -> VAD x70 -> local Zipformer -> empty calendar -> spoken response, noncenter=10643, media restored
+Office / home / cover / meeting / reconnect OK
+<end of output>
+Test time =  38.99 sec
+----------------------------------------------------------
+Test Passed.
+"robot_host" end time: Dec 22 14:25 中国标准时间
+"robot_host" time elapsed: 00:00:38
+----------------------------------------------------------
+
+End testing: Dec 22 14:25 中国标准时间

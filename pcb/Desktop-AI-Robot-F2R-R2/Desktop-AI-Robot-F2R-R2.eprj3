@@ -1,0 +1,163 @@
+{
+  "name": "Desktop-AI-Robot-F2R-R2",
+  "owner_uuid": "0819f05c4eef4c71ace90d822a990e87",
+  "creator_uuid": "0819f05c4eef4c71ace90d822a990e87",
+  "created_at": "2026-12-22 10:18:36",
+  "updated_at": "2026-12-22 10:18:36",
+  "modifier_uuid": "0819f05c4eef4c71ace90d822a990e87",
+  "content": "F2R + P02E TPS61022 / P01 unchanged",
+  "archive": false,
+  "cbb_project": 0,
+  "thumb": "",
+  "ticket": 1,
+  "g_ticket": 1,
+  "boards": [],
+  "block_symbol_attrs_groups": {},
+  "default_sheet": "23ce0796e4d2f751",
+  "branch_uuid": "",
+  "pcb_count": 0,
+  "format": "folder",
+  "profile": {
+    "boards": {
+      "38eb4a3563e54413": {
+        "uuid": "38eb4a3563e54413",
+        "title": "P02 底板",
+        "zIndex": 1
+      },
+      "a5518e15fac15434": {
+        "uuid": "a5518e15fac15434",
+        "title": "P01 头板",
+        "zIndex": 2
+      }
+    },
+    "schematics": {
+      "831a793b04ea2fed": {
+        "uuid": "831a793b04ea2fed",
+        "name": "P01 头板 电路",
+        "board": "a5518e15fac15434",
+        "source": "",
+        "version": "1797931128089",
+        "updateTime": 1797931128089
+      },
+      "087bfc46fc0eae1f": {
+        "uuid": "087bfc46fc0eae1f",
+        "name": "P02 底板 电路",
+        "board": "38eb4a3563e54413",
+        "source": "",
+        "version": "1797931129340",
+        "updateTime": 1797931129340
+      }
+    },
+    "sheets": {
+      "59471435b0dbac89": {
+        "uuid": "59471435b0dbac89",
+        "title": "P4 主控与启动",
+        "schematic_uuid": "831a793b04ea2fed",
+        "zIndex": 1,
+        "source": "",
+        "version": "1797922876751",
+        "updateTime": 1797922876751
+      },
+      "a9642eeb57df5285": {
+        "uuid": "a9642eeb57df5285",
+        "title": "P5 隐私与感知",
+        "schematic_uuid": "831a793b04ea2fed",
+        "zIndex": 1.3333333,
+        "source": "",
+        "version": "1797931127455",
+        "updateTime": 1797931127455
+      },
+      "e6238f01cb4ae04f": {
+        "uuid": "e6238f01cb4ae04f",
+        "title": "P7 机身语音与提示音",
+        "schematic_uuid": "831a793b04ea2fed",
+        "zIndex": 1.6666666,
+        "source": "",
+        "version": "1797931128089",
+        "updateTime": 1797931128089
+      },
+      "cc36adc779d92d08": {
+        "uuid": "cc36adc779d92d08",
+        "title": "P1 USB 与输入限流",
+        "schematic_uuid": "087bfc46fc0eae1f",
+        "zIndex": 1,
+        "source": "",
+        "version": "1797922876308",
+        "updateTime": 1797922876308
+      },
+      "42a5b4863204aeb5": {
+        "uuid": "42a5b4863204aeb5",
+        "title": "P2 电源管理与充电",
+        "schematic_uuid": "087bfc46fc0eae1f",
+        "zIndex": 1.3333333,
+        "source": "",
+        "version": "1797931128724",
+        "updateTime": 1797931128724
+      },
+      "4cc4bf2d8f3d3c2a": {
+        "uuid": "4cc4bf2d8f3d3c2a",
+        "title": "P3 电源与双轴",
+        "schematic_uuid": "087bfc46fc0eae1f",
+        "zIndex": 1.6666666,
+        "source": "",
+        "version": "1797931129340",
+        "updateTime": 1797931129340
+      }
+    },
+    "pcbs": {
+      "9dd047265a89a8e2": {
+        "uuid": "9dd047265a89a8e2",
+        "title": "P01 Head 46x45",
+        "board": "a5518e15fac15434",
+        "parent_uuid": "",
+        "source": "",
+        "version": "1798121289347",
+        "updateTime": 1798121289347
+      },
+      "339a6c4efef19b0f": {
+        "uuid": "339a6c4efef19b0f",
+        "title": "P02 Base 75x50",
+        "board": "38eb4a3563e54413",
+        "parent_uuid": "",
+        "source": "",
+        "version": "1798121347107",
+        "updateTime": 1798121347107
+      }
+    },
+    "panels": {
+      "320d9149dd006cfb": {
+        "uuid": "320d9149dd006cfb",
+        "title": "Panel1",
+        "zIndex": null
+      }
+    },
+    "blockSymbols": {},
+    "owner": {
+      "uuid": "0819f05c4eef4c71ace90d822a990e87"
+    },
+    "simSchematics": {},
+    "simulations": {}
+  },
+  "config": {
+    "defaultSheet": "23ce0796e4d2f751",
+    "settings": {
+      "UNIVERSAL": {
+        "dataType": "UNIVERSAL",
+        "data": {
+          "allowLibRename": true,
+          "defaultNetName": true,
+          "wireMultipleNet": true,
+          "netFlagCrossLayerConnection": true,
+          "netLabelCrossPageConnection": true,
+          "busGenerateNetClass": true,
+          "relevanceDisplayRow": "SINGLE",
+          "relevanceBelongSchPage": "NAME",
+          "relevanceLocation": "ZONE",
+          "multipartCrossLayer": true,
+          "nonElectronicAddIntoBom": false,
+          "nonElectronicUpdatePcb": false
+        }
+      }
+    }
+  }
+}
