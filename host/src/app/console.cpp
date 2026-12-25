@@ -7,7 +7,7 @@ constexpr UINT_PTR surfaceId=831;
 
 constexpr int fields[]={IDC_COM,IDC_IP,IDC_PORT,IDC_ICS,IDC_WEATHER,IDC_ENDPOINT,IDC_MODEL,
     IDC_API,IDC_CAP,IDC_RESERVE,IDC_WORKSPACE,IDC_VOICE_KEY,IDC_VOICE_CAP};
-constexpr int buttons[]={IDC_OVERVIEW,IDC_DEVICE,IDC_LOCAL,IDC_SPEECH,IDC_CLOUD,IDC_SCENE,
+constexpr int buttons[]={IDC_OVERVIEW,IDC_DEVICE,IDC_LOCAL,IDC_SPEECH,IDC_CLOUD,IDC_SCENE,ID_WEB,
     ID_EXIT,ID_SPEAKER,IDC_CONNECT,IDC_PAIR,IDC_PORT_LIST,IDC_TTS,IDC_BROWSE,IDC_ENROLL,IDC_FORGET,IDC_CLOUD_ON,IDC_REMOVE,
     IDC_ASR_ON,IDC_VOICE_ON,IDC_VOICE_DROP,IDCANCEL,IDOK};
 constexpr UINT refreshTimer=711;
@@ -188,6 +188,7 @@ void View::arrange(Canvas* c) {
     const float nx=compact?9.f:16.f, nw=rail-2*nx;
     put(IDC_OVERVIEW,{nx,123,nw,46});put(IDC_DEVICE,{nx,177,nw,46});put(IDC_LOCAL,{nx,231,nw,46});
     put(IDC_SPEECH,{nx,341,nw,46});put(IDC_CLOUD,{nx,395,nw,46});
+    put(ID_WEB,{end-298,24,144,40});
     put(IDC_SCENE,{end-142,24,142,40});
     put(ID_EXIT,{nx,H-58,nw,40});
     if(c) {
@@ -198,12 +199,12 @@ void View::arrange(Canvas* c) {
             c->text(L"工作区",{30,86,130,27},13,muted,true);
             c->text(L"云服务",{30,304,130,27},13,muted,true);
             c->fill({22,H-94,rail-44,1},line);
-            c->text(L"RobotHost   /   1.2",{28,H-77,rail-34,24},14,muted,true,StringAlignmentNear,true);
+            c->text(L"RobotHost   /   1.3",{28,H-77,rail-34,24},14,muted,true,StringAlignmentNear,true);
             
         } else {
             c->fill({18,307,rail-36,1},line);
         }
-        c->text(label(w,page),{x,17,width-152,54},26,ink,true);
+        c->text(label(w,page),{x,17,width-300,54},26,ink,true);
     }
     float y=88,h=std::min(606.f,foot-y-22);
     if(page==IDC_OVERVIEW) {
@@ -324,6 +325,11 @@ void View::paintButton(Canvas& c,HWND control,float width,float height) {
         c.fill({2,m-8,16,16},on?fg:paper,4,on||hot?fg:0xc5d0d5);
         if(on){c.stroke(5,m,9,m+4,paper);c.stroke(9,m+4,15,m-4,paper);}
         c.text(s,{27,0,width-27,height},14,fg);
+    } else if(id==ID_WEB) {
+        c.fill(bounds,hot?0x04675e:accent,11);
+        c.text(s,{14,0,width-42,height},15,paper,true);
+        c.stroke(width-31,m+5,width-21,m-5,paper);
+        c.stroke(width-30,m-5,width-21,m-5,paper);c.stroke(width-21,m-5,width-21,m+4,paper);
     } else if(id==IDC_SCENE) {
         c.fill(bounds,hot?mint:paper,12,line);
         c.icon(data.mode==Mode::Home?IDC_SCENE:IDC_DEVICE,13,m-10,accent);
@@ -492,6 +498,18 @@ void reveal(HWND w,int id) {
     if(!v)return;
     v->go(id==IDC_ICS || id==IDC_WEATHER?IDC_LOCAL:IDC_DEVICE);
     SetFocus(GetDlgItem(w,id));
+}
+bool dirty(HWND w) {
+    auto v=static_cast<View*>(GetPropW(w,prop));
+    return !v || v->dirty || !IsWindowEnabled(w);
+}
+void synced(HWND w) {
+    auto v=static_cast<View*>(GetPropW(w,prop));
+    if(!v)return;
+    v->dirty=false;
+    v->owner=IsWindowEnabled(GetDlgItem(w,IDC_FORGET))!=FALSE;
+    SetDlgItemTextW(w,IDC_SCENE,v->mode());
+    RedrawWindow(w,nullptr,nullptr,RDW_INVALIDATE|RDW_ALLCHILDREN);
 }
 void changed(HWND w) {
     auto v=static_cast<View*>(GetPropW(w,prop));

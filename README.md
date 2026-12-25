@@ -4,20 +4,23 @@
   <img src="mechanical/渲染与参考/hero.png" alt="桌面 AI 机器人外观" width="420">
 </p>
 
-**当前状态（2026-12-25）**　R2 双板（`P01R2` 头板 + 带背面 YWY Logo 的 `P02R2` 增强底板）已于 12 月 24 日在嘉立创下单打样；新增补料 `U3 (TPS61022RWUR)` 与 `C58 (0603 1 nF C0G)` 已于 12 月 25 日补齐，**全部板上元器件均已齐套**。R2 之前的旧 PCB 工程与旧 Gerber 包已全部清理。上位机 `RobotHost` 已升级至 **1.2 单文件版**（见 [GitHub Releases](https://github.com/807454213/desktop-ai-robot/releases/latest) 或本地 `host/RobotHost.exe`）。整机实物与日用验收：**待验证**。
+**当前状态（2026-12-25）**　R2 双板（`P01R2` 头板 + 带背面 YWY Logo 的 `P02R2` 增强底板）已于 12 月 24 日在嘉立创下单打样；新增补料 `U3 (TPS61022RWUR)` 与 `C58 (0603 1 nF C0G)` 已于 12 月 25 日补齐，**全部板上元器件均已齐套**。R2 之前的旧 PCB 工程与旧 Gerber 包已全部清理。上位机 `RobotHost` 已升级至 **1.3 双控制台单文件版**（含本机网页控制台，见 [GitHub Releases](https://github.com/807454213/desktop-ai-robot/releases/latest) 或本地 `host/RobotHost.exe`）。整机实物与日用验收：**待验证**。
 
 - **R2 制板与复核**：[R2 打样与复核](docs/R2-打样与复核.md) · [R2 生产目录](pcb/生产/R2/) · [嘉立创 R2 工程](pcb/Desktop-AI-Robot-F2R-R2/Desktop-AI-Robot-F2R-R2.eprj3) · [头板装配图](pcb/核查/R2/P01R2-EDA.pdf) · [底板装配图](pcb/核查/R2/P02R2-EDA.pdf)
 
-## RobotHost 1.2 控制台
+## RobotHost 1.3 双控制台
 
-![RobotHost 1.2 控制台概览](host/evidence/console-1.2/overview.png)
+双击本地 `host/RobotHost.exe`，在[原生窗口](host/evidence/console-1.3/native.png)右上角点 **网页控制台**，或使用托盘同名菜单。单文件版内含网页、模型和运行库，首次运行自动缓存依赖。关闭原生窗口后仍驻留托盘，左下角“退出程序”会同时结束网页服务。
 
-双击 `host/RobotHost.exe`（可从 [GitHub Releases](https://github.com/807454213/desktop-ai-robot/releases/latest) 下载或按下方命令本地离线构建）直接打开[设备概览](host/evidence/console-1.2/overview.png)。单文件版沿用云语音轻量配置，内含本地人脸模型和运行库，首次启动自动缓存至 `%LOCALAPPDATA%\RobotHost\runtime`。关闭窗口后程序驻留托盘，再次双击可唤回。要完全结束运行，点左下角“退出程序”。
+![RobotHost 日常控制台](host/evidence/console-1.3/desktop.png)
 
-- [设备连接](host/evidence/console-1.2/connection.png) 可选择或手填串口。选串口只填编号，点击“保存并配对”才发起配对。首板必须先通过分段上电检查。
-- 右上角可切换家庭、办公和会议模式。家庭模式保存机身播报设置后可试播。[云端语音](host/evidence/console-1.2/cloud-disabled.png)和[云端问答](host/evidence/console-1.2/questions.png)分别授权，弹窗确定后还需在主窗口保存。
+- **网页用于日常操作**。切换家庭、办公、会议模式，控制家庭机身播报，查看云语音用量与隐私状态。点[桌面机器人](host/evidence/console-1.3/device.png)查看绑定和连接信息。网页设置立即保存，试播需要家庭模式、已允许机身播报且设备在线。
+- **原生窗口保留开发与调试功能**。USB 配对、网络配置、云服务授权、主人登记、日历和天气都在这里处理。有未保存的编辑时，网页暂停写入。首板配对前仍需完成分段上电检查。
+- **仅本机访问**。按需监听 `127.0.0.1` 随机端口，网页通过临时会话访问，不对外提供局域网入口。关闭浏览器标签不会关闭服务。关掉原生窗口后，右击托盘选“关闭网页服务”即可撤销会话。锁屏、系统挂起和退出程序也会关闭服务。
 
-**2026-12-25 软件验证**　Windows x64 离线构建。默认 [CTest 回归](host/evidence/console-1.2/release.log) 11/11 通过。单文件版另测首次打开、重复启动唤回、[紧凑窗口](host/evidence/console-1.2/compact.png)、跨页编辑、场景切换、密钥隐藏与撤销、退出和模拟设备回环，均通过。首板配对、真机音视频、云服务实调和日用长测待验证。[本版校验值](host/evidence/console-1.2/SHA256SUMS)以 host 目录为基准。
+**2026-12-25 软件验证**　Windows x64 默认 [CTest 回归](host/evidence/console-1.3/release.log) 11/11 通过，单文件启动、唤回、退出与模拟设备回环通过。[浏览器测试](host/evidence/console-1.3/web.log)使用隔离桌面和 Edge，覆盖 1440、[810](host/evidence/console-1.3/tablet.png)、[390](host/evidence/console-1.3/mobile.png) 和 [320](host/evidence/console-1.3/small.png) 像素宽度，验证模式与播报同步、编辑保护、无凭据和跨站请求拒绝、会话撤销。窄屏为浏览器视口模拟。真机配对、音视频、云服务实调与日用长测待验证。[校验值](host/evidence/console-1.3/SHA256SUMS)以 host 目录为基准。
+
+开发复测使用已配置的 MSVC x64 环境，先按下方命令构建，再构建 `WebFixture` 和 `SettingsUI` 目标。确保 Node 能解析 Playwright 且已安装 Edge，在 `host` 目录运行 `node tests/web.cjs`。用户运行单文件版无需安装这些开发工具。
 
 ## 目录结构
 
@@ -27,7 +30,7 @@
 | [mechanical/](mechanical/README.md) | 9P 屏幕外壳与双轴机械（`F2-9P.step`、`F2-9P-32件打印.zip`、`9P-先试打5件/`、透明 PC 面盖加工与手切图、承力件/操作件说明、CadQuery 源码） |
 | [procurement/](procurement/F2R-实购BOM与缺件核对-20261224.xlsx) | 2026-12-24 实购台账、`P02E-补料清单.csv`、`装配逐位-P01.csv`、`装配逐位-P02E.csv` |
 | [firmware/](firmware/) | ESP32-S3 固件（ESP-IDF 5.5.7，RobotDevice 0.2.0；默认背光 0%、相机禁用、舵机锁定；原生及联动 11/11、QEMU 双启锁动通过） |
-| [host/](host/) | Windows 上位机（C++20 Win32 `RobotHost` 1.2 源码与回归证据；本地 YuNet+SFace 追踪 + 云端 Qwen3-ASR/TTS-Flash，单文件 EXE 见 Releases） |
+| [host/](host/) | Windows 上位机（C++20 Win32 `RobotHost` 1.3 源码与回归证据；本地 YuNet+SFace 追踪 + 云端 Qwen3-ASR/TTS-Flash，本地单文件版含网页控制台） |
 | [docs/](docs/R2-打样与复核.md) | `R2-打样与复核.md`、`P02E-投板复核.md`、`P02-电源增强方案.md`、`F2R-投板前复核.md`、`CHECKS.md` |
 | `tools/` | 离线 Gerber/网表/铜阻复核脚本（历史比对脚本留存） |
 

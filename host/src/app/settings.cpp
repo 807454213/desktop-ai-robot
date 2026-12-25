@@ -158,6 +158,7 @@ struct Editor {
         auto label=std::wstring(data.office_profile?L"办公室":L"家庭")+L"   ·   "+status;
         SetDlgItemTextW(w,IDC_PROFILE,label.c_str());
         if(data.com) SetDlgItemInt(w,IDC_COM,UINT(data.com),FALSE);
+        else SetDlgItemTextW(w,IDC_COM,L"");
         SetDlgItemTextW(w,IDC_IP,wide(data.ip).c_str());
         SetDlgItemInt(w,IDC_PORT,data.port,FALSE);
         SetDlgItemTextW(w,IDC_ICS,data.calendar.c_str());
@@ -242,10 +243,16 @@ INT_PTR CALLBACK speech_proc(HWND w,UINT msg,WPARAM wp,LPARAM lp) try {
 INT_PTR CALLBACK settings_proc(HWND w,UINT msg,WPARAM wp,LPARAM lp) try {
     auto editor=self(w,msg,lp);
     if(!editor) return FALSE;
-    if(msg==WM_INITDIALOG) {editor->init(w);console::attach(w,IDD_SETTINGS,editor->data,editor->status);return TRUE;}
+    if(msg==WM_INITDIALOG) {
+        editor->init(w);console::attach(w,IDD_SETTINGS,editor->data,editor->status);
+        SetPropW(GetParent(w),L"RobotHost.Editor",w);
+        return TRUE;
+    }
+    if(msg==WM_DESTROY)RemovePropW(GetParent(w),L"RobotHost.Editor");
     if(msg!=WM_COMMAND) return FALSE;
     switch(LOWORD(wp)) {
     case IDCANCEL:EndDialog(w,IDCANCEL);break;
+    case ID_WEB:PostMessageW(GetParent(w),WM_COMMAND,ID_WEB,0);break;
     case IDC_BROWSE:editor->browse(w);break;
     case ID_SPEAKER:
         if(IsWindowEnabled(GetDlgItem(w,ID_SPEAKER)))
@@ -271,6 +278,16 @@ INT_PTR CALLBACK settings_proc(HWND w,UINT msg,WPARAM wp,LPARAM lp) try {
     }
     return TRUE;
 } catch(...) {info(w,L"保存未完成，请检查本地配置和数据目录权限。");return TRUE;}
+}
+HWND editor_window(HWND parent) {
+    return static_cast<HWND>(GetPropW(parent,L"RobotHost.Editor"));
+}
+void sync_editor(HWND dialog) {
+    auto* editor=self(dialog,0,0);
+    if(!editor || console::dirty(dialog))return;
+    editor->data=editor->store.settings();
+    editor->init(dialog);
+    console::synced(dialog);
 }
 void settings_dialog(HWND parent,HICON icon,desktop::Store& db,Controller& control,const std::wstring& status) {
     for(;;) {

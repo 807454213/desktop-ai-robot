@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.24)
-project(RobotHost VERSION 1.2 LANGUAGES C CXX RC)
+project(RobotHost VERSION 1.3 LANGUAGES C CXX RC)
 if(NOT WIN32 OR NOT MSVC OR NOT CMAKE_SIZEOF_VOID_P EQUAL 8 OR
    NOT CMAKE_BUILD_TYPE STREQUAL "Release" OR NOT CMAKE_CXX_COMPILER_ARCHITECTURE_ID STREQUAL "x64")
   message(FATAL_ERROR "Use build.ps1 (MSVC x64, Ninja, Release).")
@@ -43,7 +43,7 @@ target_sources(robot PRIVATE src/protocol/transport.cpp src/protocol/tls.cpp)
 target_sources(robot PRIVATE src/desktop/http.cpp src/desktop/speech.cpp src/desktop/speech_web.cpp
                              src/audio/cloud.cpp)
 target_sources(robot PRIVATE src/app/inference.cpp src/protocol/link.cpp)
-target_sources(robot PRIVATE src/app/controller.cpp)
+target_sources(robot PRIVATE src/app/controller.cpp src/app/web.cpp)
 target_compile_features(robot PUBLIC cxx_std_20)
 target_compile_definitions(robot PUBLIC WIN32_LEAN_AND_MEAN NOMINMAX UNICODE _UNICODE _WIN32_WINNT=0x0A00 WINVER=0x0A00)
 target_compile_options(robot PUBLIC "$<$<COMPILE_LANGUAGE:CXX>:/W4;/permissive-;/Zc:__cplusplus;/EHsc;/guard:cf>")
@@ -57,14 +57,20 @@ set(ZIPFORMER sherpa-onnx-streaming-zipformer-zh-14M-2023-02-23)
 file(TO_CMAKE_PATH "$ENV{VCToolsRedistDir}" redist)
 set(crt "${redist}/x64/Microsoft.VC143.CRT")
 set(deploy_dlls $<TARGET_FILE:onnxruntime> $<TARGET_FILE:turbojpeg>
-    "${crt}/msvcp140.dll" "${crt}/msvcp140_1.dll" "${crt}/vcruntime140.dll" "${crt}/vcruntime140_1.dll")
+    "${crt}/msvcp140.dll" "${crt}/msvcp140_1.dll" "${crt}/msvcp140_atomic_wait.dll"
+    "${crt}/vcruntime140.dll" "${crt}/vcruntime140_1.dll")
 add_custom_target(stage_runtime ALL
     COMMAND ${CMAKE_COMMAND} -E copy_if_different ${deploy_dlls} "${CMAKE_BINARY_DIR}/bin"
     DEPENDS sherpa-onnx-c-api VERBATIM)
 set(ROBOT_PACKAGE "${CMAKE_SOURCE_DIR}/RobotHost")
 set(ROBOT_LITE "${CMAKE_SOURCE_DIR}/RobotHost-Cloud")
 configure_file("${CMAKE_SOURCE_DIR}/../mechanical/渲染与参考/hero.png" robot-hero.png COPYONLY)
-set_source_files_properties(src/app/resource.rc PROPERTIES OBJECT_DEPENDS "${CMAKE_BINARY_DIR}/robot-hero.png")
+set(assets "${CMAKE_BINARY_DIR}/robot-hero.png")
+foreach(asset index.html ui.css app.js)
+  configure_file("src/web/${asset}" "${asset}" COPYONLY)
+  list(APPEND assets "${CMAKE_BINARY_DIR}/${asset}")
+endforeach()
+set_source_files_properties(src/app/resource.rc PROPERTIES OBJECT_DEPENDS "${assets}")
 add_executable(RobotHost WIN32 src/app/main.cpp src/app/settings.cpp src/app/console.cpp src/app/resource.rc src/app/RobotHost.manifest)
 target_link_libraries(RobotHost PRIVATE robot gdi32 gdiplus shlwapi)
 set_target_properties(RobotHost PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
@@ -100,6 +106,16 @@ if(ROBOT_TESTS)
   set_tests_properties(cloud_codec_and_permissions PROPERTIES TIMEOUT 25)
   # This executable replaces the single HTTPS exchange with synthetic fixtures.
   # It is built in its own directory and is never installed in either package.
+  add_executable(WebFixture WIN32 EXCLUDE_FROM_ALL src/app/main.cpp src/app/settings.cpp src/app/console.cpp
+      src/app/resource.rc src/app/RobotHost.manifest)
+  target_compile_definitions(WebFixture PRIVATE ROBOT_WEB_FIXTURE)
+  target_link_libraries(WebFixture PRIVATE robot gdi32 gdiplus shlwapi)
+  set_target_properties(WebFixture PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/bin")
+  add_dependencies(WebFixture stage_runtime)
+  add_custom_command(TARGET WebFixture POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E make_directory "$<TARGET_FILE_DIR:WebFixture>/models"
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different "${DEPS}/face_detection_yunet_2023mar.onnx"
+      "${DEPS}/face_recognition_sface_2021dec.onnx" "$<TARGET_FILE_DIR:WebFixture>/models" VERBATIM)
   add_executable(SpeechFixture WIN32 src/app/main.cpp src/app/settings.cpp src/app/console.cpp src/app/resource.rc
       src/app/RobotHost.manifest tests/speech_fixture.cpp)
   target_include_directories(SpeechFixture SYSTEM PRIVATE "${DEPS}/json-3.12.0/single_include")

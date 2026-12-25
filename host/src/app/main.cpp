@@ -1,4 +1,10 @@
 #include "app/settings.hpp"
+#include "app/console.hpp"
+#include "app/web.hpp"
+#include "audio/audio.hpp"
+#ifdef ROBOT_WEB_FIXTURE
+#include <fstream>
+#endif
 #include "app/resource.h"
 #include "desktop/speech.hpp"
 #include <shellapi.h>
@@ -11,7 +17,12 @@
 namespace robot {
 namespace {
 constexpr wchar_t app_class[]=L"RobotHost.M1.Window";
+constexpr UINT wm_focus_editor=WM_APP+73;
+#ifdef ROBOT_WEB_FIXTURE
+constexpr wchar_t mutex_name[]=L"Local\\RobotHost.WebUI.Tests";
+#else
 constexpr wchar_t mutex_name[]=L"Local\\RobotHost.M1.8D95C840-4CF8-43F1-90EA-3DF87B6CBF2C";
+#endif
 constexpr UINT wm_tray=WM_APP+10;
 constexpr UINT_PTR tray_retry=17;
 
@@ -66,6 +77,7 @@ class Tray {
     vision::Runtime runtime_;
     std::unique_ptr<Controller> controller_;
     std::wstring status_=L"设备未连接";
+    web::Server web_;
     UINT taskbar_=RegisterWindowMessageW(L"TaskbarCreated");
     bool installed_{},dialog_{},registered_{};
     NOTIFYICONDATAW details() const {
@@ -105,7 +117,9 @@ class Tray {
         AppendMenuW(m,MF_SEPARATOR,0,nullptr);
         AppendMenuW(m,MF_STRING | (mode==Mode::Home && store_.settings().tts ? 0 : MF_GRAYED),
                     ID_SPEAKER,L"机身试播(&P)");
-        AppendMenuW(m,MF_STRING,ID_SETTINGS,L"控制台(&S)…");
+        AppendMenuW(m,MF_STRING,ID_WEB,L"网页控制台(&W)…");
+        if(web_.running())AppendMenuW(m,MF_STRING,ID_WEB_CLOSE,L"关闭网页服务");
+        AppendMenuW(m,MF_STRING,ID_SETTINGS,L"原生控制台(&S)…");
         AppendMenuW(m,MF_STRING,ID_EXIT,L"退出(&X)");
         POINT pt{};GetCursorPos(&pt);
         SetForegroundWindow(hwnd_);
@@ -113,7 +127,58 @@ class Tray {
         DestroyMenu(m); PostMessageW(hwnd_,WM_NULL,0,0);
         if(cmd) PostMessageW(hwnd_,WM_COMMAND,cmd,0);
     }
+    void open_web() {
+        try {
+            auto url=web_.start(hwnd_);
+#ifdef ROBOT_WEB_FIXTURE
+            std::ofstream("fixture.url")<<narrow(url);
+#else
+            if(INT_PTR(ShellExecuteW(hwnd_,L"open",url.c_str(),nullptr,nullptr,SW_SHOWNORMAL))<=32)
+                throw std::runtime_error("browser");
+#endif
+        } catch(...) {
+            MessageBoxW(editor_window(hwnd_),L"无法打开网页控制台，请检查默认浏览器和本机回环网络。",L"RobotHost",MB_ICONWARNING);
+        }
+    }
+    LRESULT on_web(web::Call call) {
+        using enum web::Call;
+        if(!controller_ || !web_.running() || call>=Count)return 503;
+        HWND edit=editor_window(hwnd_);
+        bool editing=dialog_ && (!edit || console::dirty(edit));
+        if(call>=Native) {
+            int target=call==Connect?IDC_DEVICE:call==Speech?IDC_SPEECH:call==Local?IDC_LOCAL:IDC_OVERVIEW;
+            if(!dialog_)PostMessageW(hwnd_,WM_COMMAND,ID_SETTINGS,0);
+            PostMessageW(hwnd_,wm_focus_editor,target,0);
+        } else if(call!=State) {
+            if(editing)return 409;
+            auto prefs=store_.settings();
+            if(call==Test) {
+                if(!prefs.tts || prefs.mode!=Mode::Home || !status_.starts_with(L"已连接"))return 412;
+                controller_->post(Action::TestSpeaker);
+            } else {
+                if(call==Enable || call==Mute) {
+                    if(prefs.mode!=Mode::Home)return 412;
+                    prefs.tts=call==Enable;store_.save(prefs);
+                } else store_.set_mode(call==Home?Mode::Home:call==Office?Mode::Office:Mode::Meeting);
+                controller_->post(Action::Reload);
+                if(edit)sync_editor(edit);
+                refresh();
+            }
+        }
+        auto p=store_.settings();
+        web::State state;
+        state.mode=p.mode;state.office=p.office_profile;state.tts=p.tts;
+        state.asr=p.speech.recognize;state.synthesis=p.speech.synthesize;
+        state.questions=p.cloud.enabled;state.calendar=!p.calendar.empty();state.weather=!p.weather_url.empty();
+        state.owner=store_.has(p.scope(),"owner");state.paired=store_.has(0,"peer");state.editing=editing;
+        state.localAsr=audio::local_recognizer();state.link=narrow(status_);
+        state.used=store_.speech_used(p.scope());state.limit=p.speech.monthly_requests;
+        web_.publish(std::move(state));
+        return 200;
+    }
     void command(UINT id) {
+        if(id==ID_WEB){open_web();return;}
+        if(id==ID_WEB_CLOSE){web_.close();return;}
         if(dialog_) {
             if(id==ID_SETTINGS)SetForegroundWindow(GetLastActivePopup(hwnd_));
             if(id==ID_SPEAKER && store_.settings().mode==Mode::Home && store_.settings().tts)
@@ -174,7 +239,7 @@ class Tray {
             NOTIFYICONDATAW n{};n.cbSize=sizeof(n);n.hWnd=hwnd_;n.uID=1;
             Shell_NotifyIconW(NIM_DELETE,&n);installed_=false;
         }
-        controller_.reset(); store_.log("host.exit");
+        web_.close();controller_.reset(); store_.log("host.exit");
     }
     LRESULT message(UINT msg,WPARAM wp,LPARAM lp) {
         if(msg==taskbar_ && taskbar_) {add();return 0;}
@@ -184,19 +249,29 @@ class Tray {
             if(LOWORD(lp)==WM_CONTEXTMENU || LOWORD(lp)==WM_RBUTTONUP || LOWORD(lp)==NIN_KEYSELECT) menu();
             else if(LOWORD(lp)==NIN_SELECT || LOWORD(lp)==WM_LBUTTONDBLCLK) command(ID_SETTINGS);
             return 0;
+        case web::request:return on_web(web::Call(wp));
+        case wm_focus_editor: {
+            if(auto edit=editor_window(hwnd_)) {
+                SetForegroundWindow(GetLastActivePopup(hwnd_));
+                if(IsWindowEnabled(edit) && !console::dirty(edit) &&
+                   (wp==IDC_LOCAL || wp==IDC_DEVICE || wp==IDC_SPEECH || wp==IDC_OVERVIEW))
+                    PostMessageW(edit,WM_COMMAND,wp,0);
+            }
+            return 0;
+        }
         case WM_COMMAND:command(LOWORD(wp));return 0;
         case wm_notice:notice(Notice(wp),unsigned(lp));return 0;
         case WM_WTSSESSION_CHANGE:
             if(controller_) {
                 if(wp==WTS_SESSION_LOCK || wp==WTS_CONSOLE_DISCONNECT || wp==WTS_REMOTE_DISCONNECT)
-                    controller_->post(Action::Lock);
+                    {web_.close();controller_->post(Action::Lock);}
                 if(wp==WTS_SESSION_UNLOCK || ((wp==WTS_CONSOLE_CONNECT || wp==WTS_REMOTE_CONNECT) && !locked_desktop()))
                     controller_->post(Action::Unlock);
             }
             return 0;
         case WM_POWERBROADCAST:
             if(controller_) {
-                if(wp==PBT_APMSUSPEND) controller_->post(Action::Suspend);
+                if(wp==PBT_APMSUSPEND){web_.close();controller_->post(Action::Suspend);}
                 else if(wp==PBT_APMRESUMEAUTOMATIC || wp==PBT_APMRESUMESUSPEND)
                     controller_->post(Action::Wake);
             }

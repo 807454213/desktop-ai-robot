@@ -47,3 +47,8 @@
 #define IDC_CONNECT    164
 #define IDC_SCENE      165
 #define IDC_PORT_LIST  166
+#define ID_WEB         168
+#define ID_WEB_CLOSE   169
+#define IDR_HTML       170
+#define IDR_CSS        171
+#define IDR_JS         172

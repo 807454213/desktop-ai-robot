@@ -1,0 +1,3 @@
+PASS local session, host/method/origin checks, offline trial blocked, filtered state
+PASS web entry, native navigation, three modes, synchronized speaker, reload, edit protection, revocation, 4 widths
+Production RobotHost 1.3.0 launch: no listener before opening, then 127.0.0.1 only, HTML 200, state without credentials 403. Default browser opened RobotHost dashboard.

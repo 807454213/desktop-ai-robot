@@ -185,7 +185,33 @@ struct Probe {
         for(int i=0;i<100 && IsWindow(cloud);++i)Sleep(30);
         ASSERT_TRUE(!IsWindow(cloud));
     }
-    void run(wchar_t* app,bool standalone) {
+    void web(const fs::path& test) {
+        open(false);
+        ASSERT_TRUE(IsWindowVisible(GetDlgItem(box,ID_WEB)));
+        capture(box,"native.bmp");
+        SendDlgItemMessageW(box,ID_WEB,BM_CLICK,0,0);
+        auto file=test/L"fixture.url";
+        for(int i=0;i<125 && !fs::exists(file);++i)Sleep(30);
+        Sleep(60);
+        std::string url;std::ifstream(file)>>url;fs::remove(file);
+        ASSERT_TRUE(url.starts_with("http://127.0.0.1:"));
+        std::cout<<url<<std::endl;
+        for(std::string op;std::getline(std::cin,op);) {
+            if(op=="exit")break;
+            if(op=="office")ASSERT_TRUE(!IsWindowEnabled(GetDlgItem(box,IDC_TTS)));
+            if(op=="enabled")ASSERT_TRUE(SendDlgItemMessageW(box,IDC_TTS,BM_GETCHECK,0,0)==BST_CHECKED);
+            if(op=="dirty")toggle();
+            if(op=="reopen"){closebox(IDCANCEL);open(true);}
+            if(op=="device")ASSERT_TRUE(IsWindowVisible(GetDlgItem(box,IDC_COM)));
+            if(op=="hide")closebox(IDCANCEL);
+            if(op=="back"){sync(true);ASSERT_TRUE(IsWindowVisible(GetDlgItem(box,IDC_WEATHER)));}
+            if(op=="revoke"){closebox(IDCANCEL);command(ID_WEB_CLOSE);Sleep(1000);}
+            std::cout<<"OK"<<std::endl;
+        }
+        if(IsWindow(box))closebox(IDCANCEL);
+        command(ID_EXIT);ASSERT_TRUE(WaitForSingleObject(hproc,7000)==WAIT_OBJECT_0);
+    }
+    void run(wchar_t* app,bool standalone,bool browser) {
         auto name=L"SpeakerQA-"+std::to_wstring(GetCurrentProcessId())+L"-"+std::to_wstring(GetTickCount64());
         auto test=fs::current_path()/name;
         ASSERT_TRUE(fs::create_directory(test));
@@ -198,6 +224,7 @@ struct Probe {
         std::wstring line=std::wstring(L"\"")+app+L"\"";
         ASSERT_TRUE(CreateProcessW(app,line.data(),nullptr,nullptr,false,0,nullptr,test.c_str(),&si,&pi));
         pid=pi.dwProcessId;hproc=pi.hProcess;CloseHandle(pi.hThread);
+        if(browser){sync(false);web(test);return;}
         if(standalone) {
             sync(true);closebox(IDCANCEL);
             PROCESS_INFORMATION duplicate{};
@@ -251,6 +278,7 @@ struct Probe {
     }
 };
 int wmain(int argc,wchar_t** argv) try {
-    ASSERT_TRUE(argc==2 || (argc==3 && std::wstring_view(argv[2])==L"--single"));
-    Probe q;q.run(argv[1],argc==3);return 0;
+    bool webTest=argc==3 && std::wstring_view(argv[2])==L"--web";
+    ASSERT_TRUE(webTest || argc==2 || (argc==3 && std::wstring_view(argv[2])==L"--single"));
+    Probe q;q.run(argv[1],argc==3 && !webTest,webTest);return 0;
 }catch(const std::exception& e) { std::cerr<<e.what()<<std::endl;return 1;}

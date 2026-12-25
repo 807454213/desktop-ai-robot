@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>RobotHost · 日常控制台</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23132f32'/%3E%3Crect x='5' y='9' width='22' height='15' rx='6' fill='%2399f4d3'/%3E%3Cpath stroke='%23132f32' stroke-width='3' stroke-linecap='round' d='M12 15v4m8-4v4'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/ui.css">
+<script defer src="/app.js"></script>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" class="defs" aria-hidden="true">
+ <symbol id="arrow" viewBox="0 0 24 24"><path d="M5 19 19 5M6 5h13v13"/></symbol>
+ <symbol id="home" viewBox="0 0 24 24"><path d="M2 10 12 2l10 8M5 8v12h5v-6h4v6h5V8"/></symbol>
+ <symbol id="office" viewBox="0 0 24 24"><rect x="2" y="7" width="20" height="14" rx="3"/><path d="M8 7V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v3M2 12q10 4 20 0M12 13v3"/></symbol>
+ <symbol id="moon" viewBox="0 0 24 24"><path d="M20.8 14A9.1 9.1 0 1 1 10 3.2 7 7 0 0 0 20.8 14Z"/><path d="M18 3v5m-2.5-2.5h5"/></symbol>
+ <symbol id="check" viewBox="0 0 24 24"><path d="m5 12 4.5 4.5L19 7"/></symbol>
+ <symbol id="voice" viewBox="0 0 24 24"><path d="M2 10v4m5-9v14m5-17v20m5-15v10m5-7v4"/></symbol>
+ <symbol id="cloud" viewBox="0 0 24 24"><path d="M7 18H6a5 5 0 0 1-.4-10A7 7 0 0 1 19 10a4 4 0 1 1 0 8h-2M12 21V11m-4 4 4-4 4 4"/></symbol>
+ <symbol id="shield" viewBox="0 0 24 24"><path d="M12 2Q8 5 4 5v6q0 7 8 11 8-4 8-11V5q-4 0-8-3Z"/><path d="m9 12 2 2 4-4"/></symbol>
+ <symbol id="monitor" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="3"/><path d="M12 17v4m-4 0h8M7 8l2 2-2 2m5 0h4"/></symbol>
+ <symbol id="robot" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="14" rx="5"/><path d="M12 3v3M8 12v2m8-2v2M1 12v2m22-2v2"/></symbol>
+ <symbol id="next" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+ <symbol id="play" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M6 4Q6 2 8 3L21 11Q22 12 21 13L8 21Q6 22 6 20Z"/></symbol>
+ <symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></symbol>
+</svg>
+<header><div class="wrap bar">
+  <div class="brand"><span class="logo"><i></i></span>RobotHost</div>
+  <span class="subtitle">日常控制台</span>
+  <span class="service" id="service">连接中</span>
+  <button class="native" data-api="native"><svg><use href="#monitor"/></svg>原生控制台<svg><use href="#arrow"/></svg></button>
+</div></header>
+<main class="wrap">
+ <aside id="banner" role="status" hidden></aside>
+ <section class="dashboard">
+  <div class="hero">
+    <div class="halo" aria-hidden="true"><i></i><i></i><i></i></div>
+    <div class="face" aria-hidden="true">
+     <svg viewBox="0 0 300 232" fill="none">
+      <g class="eyes"><rect x="47" y="45" width="45" height="83" rx="22.5"/><rect x="208" y="45" width="45" height="83" rx="22.5"/></g>
+      <g class="rest"><path d="M47 107q22 20 45 0m116 0q22 20 45 0"/></g>
+      <path class="smile" d="M125 129q24 31 50 0"/>
+      <path class="cheeks" d="M36 148l-4 10m17-10-4 10m17-10-4 10m184-10-4 10m17-10-4 10m17-10-4 10"/>
+     </svg>
+     <b class="star"></b><b class="star small"></b>
+    </div>
+    <div class="now"><time id="date"></time><span id="clock"></span></div>
+    <div class="intro"><h1 id="greet">你好</h1><p id="hint">正在读取机器人状态…</p></div>
+    <button class="device" id="details"><svg><use href="#robot"/></svg>桌面机器人<i></i><span id="link">连接中</span><svg><use href="#next"/></svg></button>
+  </div>
+  <section class="panel modes">
+    <h2>场景模式</h2>
+    <div role="group" aria-label="场景模式" id="scenes">
+     <button data-api="home" aria-pressed="false"><svg><use href="#home"/></svg><span>家庭模式<small>陪伴互动，按设置播报</small></span><i></i></button>
+     <button data-api="office" aria-pressed="false"><svg><use href="#office"/></svg><span>办公静音<small>保留互动，关闭机身外放</small></span><i></i></button>
+     <button data-api="meeting" aria-pressed="false"><svg><use href="#moon"/></svg><span>会议模式<small>暂停采集、播报和动作</small></span><i></i></button>
+    </div>
+  </section>
+ </section>
+ <div class="section-head"><h2>常用功能</h2><button class="text" data-api="local">日历与天气设置<svg><use href="#arrow"/></svg></button></div>
+ <section class="tools">
+  <article class="panel sound">
+    <div class="row"><span class="icon"><svg><use href="#voice"/></svg></span><h3>机身播报</h3><button id="tts" role="switch" aria-label="允许机身播报" aria-checked="false" disabled></button></div>
+    <p id="soundInfo">正在读取播报设置…</p>
+    <button class="action" data-api="test"><svg><use href="#play"/></svg>机身试播</button>
+  </article>
+  <article class="panel quota">
+    <div class="row"><span class="icon"><svg><use href="#cloud"/></svg></span><h3>云端语音</h3><button class="square" data-api="speech" aria-label="打开云端语音设置"><svg><use href="#arrow"/></svg></button></div>
+    <p id="voiceInfo">正在读取语音设置…</p>
+    <div class="meter"><div>本月用量<span><strong id="used">—</strong> / <span id="limit">—</span> 次</span></div><progress id="usage" max="100" value="0"></progress></div>
+  </article>
+  <article class="panel safety">
+    <div class="row"><span class="icon"><svg><use href="#shield"/></svg></span><h3>设备与隐私</h3></div>
+    <dl><dt>隐私开关</dt><dd id="privacy">—</dd><dt>主人识别</dt><dd id="owner">—</dd><dt>云端问答</dt><dd id="questions">—</dd></dl>
+  </article>
+ </section>
+ <footer><span>RobotHost &nbsp; 1.3</span><span>仅本机访问</span></footer>
+</main>
+<dialog id="info" aria-labelledby="model">
+ <button id="dismiss" class="square" aria-label="关闭"><svg><use href="#close"/></svg></button>
+ <img src="/robot.png" alt="F2R 桌面机器人外观" width="200" height="200">
+ <div class="detail"><h2 id="model">F2R 桌面机器人</h2><dl><dt>连接状态</dt><dd id="connection">—</dd><dt>本机绑定</dt><dd id="paired">—</dd><dt>本地日历</dt><dd id="calendar">—</dd><dt>天气服务</dt><dd id="weather">—</dd></dl>
+ <button class="action" data-api="connect">连接设置<svg><use href="#arrow"/></svg></button></div>
+</dialog>
+<div role="status" id="toast" hidden></div>
+</body></html>

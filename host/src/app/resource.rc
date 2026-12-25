@@ -4,6 +4,9 @@
 LANGUAGE LANG_CHINESE, SUBLANG_CHINESE_SIMPLIFIED
 
 IDR_ROBOT RCDATA "robot-hero.png"
+IDR_HTML RCDATA "index.html"
+IDR_CSS RCDATA "ui.css"
+IDR_JS RCDATA "app.js"
 
 // Positions are assigned in logical pixels by the per-monitor console layout.
 #define DIALOGSTYLE DS_SETFONT | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_CLIPCHILDREN
@@ -18,6 +21,7 @@ BEGIN
     PUSHBUTTON "本机偏好",IDC_LOCAL,0,0,10,10
     PUSHBUTTON "云端语音",IDC_SPEECH,0,0,10,10
     PUSHBUTTON "云端问答",IDC_CLOUD,0,0,10,10
+    PUSHBUTTON "网页控制台",ID_WEB,0,0,10,10
     PUSHBUTTON "切换模式",IDC_SCENE,0,0,10,10
     PUSHBUTTON "连接设置",IDC_CONNECT,0,0,10,10
     CONTROL "家庭模式允许机身语音播报",IDC_TTS,"Button",BS_AUTOCHECKBOX | WS_TABSTOP,0,0,10,10
@@ -74,8 +78,8 @@ BEGIN
 END
 
 1 VERSIONINFO
-FILEVERSION 1,2,0,0
-PRODUCTVERSION 1,2,0,0
+FILEVERSION 1,3,0,0
+PRODUCTVERSION 1,3,0,0
 FILEOS 0x40004L
 FILETYPE 0x1L
 BEGIN
@@ -84,8 +88,8 @@ BEGIN
         BLOCK "080404b0"
         BEGIN
             VALUE "FileDescription", "RobotHost 桌面机器人上位机\0"
-            VALUE "FileVersion", "1.2.0\0"
-            VALUE "ProductVersion", "1.2.0\0"
+            VALUE "FileVersion", "1.3.0\0"
+            VALUE "ProductVersion", "1.3.0\0"
             VALUE "ProductName", "RobotHost\0"
             VALUE "OriginalFilename", "RobotHost.exe\0"
         END

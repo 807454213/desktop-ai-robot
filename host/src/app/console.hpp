@@ -6,4 +6,6 @@ namespace robot::console {
 void attach(HWND dialog,int kind,const desktop::Settings& settings,const std::wstring& status);
 void reveal(HWND dialog,int field);
 void changed(HWND dialog);
+bool dirty(HWND dialog);
+void synced(HWND dialog);
 }
