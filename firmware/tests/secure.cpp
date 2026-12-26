@@ -9,6 +9,7 @@
 #include <set>
 #include <source_location>
 #include <windows.h>
+#include "tick_wait.hpp"
 #include <bcrypt.h>
 #include <deque>
 #include <iostream>
@@ -92,7 +93,8 @@ struct ClientEvents final : pc::Observer {
         link->set({2,0,5,7});
     }
     robot::audio::Playback synth;
-    bool done{};
+    bool done{}, wifi_ok{};
+    void wifi_saved(bool ok) override { wifi_ok=ok; }
     void frame(pc::Frame&& f) override {
         if (f.type==pc::Type::Playback) {
             using Result=robot::audio::Playback::Result;
@@ -119,6 +121,9 @@ void handoff() {
     struct Slot { Pipe pipe; std::optional<Channel> server; };
     Slot tcp, usb;
     bool vbus=true, key=false;
+    static unsigned saved=0;
+    provisioning::Profile example;
+    CHECK(example.assign(1,"测试网络","fixture-only"));
     unsigned early_tcp=0;
     pc::Link client(host,events,[&](const pc::Endpoint&,Kind kind)->std::unique_ptr<pc::Stream> {
         bool serial=kind==Kind::Cdc;
@@ -140,12 +145,15 @@ void handoff() {
     events.link=&client;
     client.configure({"127.0.0.1",7401,99},{});
     CHECK(client.pair(device_clock()));
+    CHECK(!client.provision(example));
     Output outputs{};
-    Ms prev=device_clock();
+    TickWait pace;
+    Ms prev=device_clock(),max_gap=0;
     node.state.sound().outputs_applied(false,false,prev);
     std::vector<uint8_t> pwm, expected_pwm, synthetic_play;
     auto pass=[&] {
         const auto now=device_clock();
+        max_gap=std::max(max_gap,now-prev);
         auto& sound=node.state.sound();
         if (sound.running()) {
             CHECK(sound.amp() && !node.capture().recording);
@@ -165,13 +173,18 @@ void handoff() {
             client.send(pc::Type::Play,std::move(*b));
         }
         for (auto* slot:{&usb,&tcp}) if (slot->server) {
-            auto action=slot->server->service();
+            auto action=slot->server->service([](View blob) {
+                provisioning::Profile expected_profile;
+                CHECK(expected_profile.assign(1,"测试网络","fixture-only"));
+                CHECK(std::equal(blob.begin(),blob.end(),expected_profile.bytes().begin(),expected_profile.bytes().end()));
+                ++saved;return true;
+            });
             if (action==Step::SavePair) {
                 CHECK(slot==&usb && trust.store(slot->server->peer()));
             }
             if (action!=Step::Continue) slot->server.reset();
         }
-        Sleep(2);
+        pace();
     };
     auto until=[&](auto cond,Ms wait,std::source_location here=std::source_location::current()) {
         auto deadline=device_clock()+wait;
@@ -179,7 +192,8 @@ void handoff() {
             if (device_clock()>=deadline)
                 throw std::runtime_error("USB check at line "+std::to_string(here.line())+
                     " exceeded "+std::to_string(wait)+" ms, tcp="+std::to_string(events.tcp)+
-                    " usb="+std::to_string(events.usb)+" losses="+std::to_string(events.losses));
+                    " usb="+std::to_string(events.usb)+" losses="+std::to_string(events.losses)+
+                    " largest control gap ms="+std::to_string(max_gap));
             pass();
         }
     };
@@ -205,6 +219,9 @@ void handoff() {
     CHECK(trust.contains(host.fingerprint()) && early_tcp==1);
     // No profile edit or manual retry. The original host must recover on its own.
     until([&]{return events.usb==1 && usb.server && usb.server->active();},4200);
+    CHECK(client.provision(example) && !client.provision(example));
+    until([&]{return events.wifi_ok;},1500);
+    CHECK(saved==1);
     // Real SAPI and mTLS through a virtual CDC duplex pipe limited to 53/17 bytes per I/O.
     client.set({2,0,0,1});
     CHECK(events.synth.start(L"串口语音测试。",device_clock()));
@@ -224,6 +241,7 @@ void handoff() {
     usb.pipe.disconnected=true;
     pass();
     until([&]{return events.tcp==tcp_before+1 && tcp.server && tcp.server->active();},3500);
+    CHECK(!client.provision(example) && saved==1);
     vbus=true;
     until([&]{return usb.server && usb.server->generation()!=0;},3300);
     delay(1400);

@@ -126,6 +126,10 @@ class Engine final:public Observer {
     }
     void talk(bool ask) {
         auto now=now_ms();
+        if(ask && !prefs_.cloud.enabled) {
+            reply("当前场景未开启云端问答",false);
+            return;
+        }
         if(low_ || !behavior_.listen(now)) return;
         cloud_.cancel(); link_.stop(); ask_=ask; ending_=false;
         audio_until_=now+15000;
@@ -209,7 +213,10 @@ class Engine final:public Observer {
             link_.set(number(Op::Alarm,cmd.value));reply("闹钟已设置");break;
         case A::Calendar: reply(next_appointment(calendar_,std::time(nullptr)));break;
         case A::Unknown:
-            if(allow_cloud && cloud_.ask(store_,prefs_,phrase)) break;
+            if(allow_cloud && !phrase.empty()) {
+                if(!cloud_.ask(store_,prefs_,phrase)) reply("问答未发送，请检查配置和预算",false);
+                break;
+            }
             reply(phrase.empty()?"没有听清，请再试一次":"本地支持闹钟、倒计时、状态、日程和静音",false);break;
         }
     }
@@ -305,15 +312,19 @@ class Engine final:public Observer {
         }
         if(auto answer=cloud_.poll(now))
             reply(answer->empty()?"云端暂不可用，仍可使用本地指令":*answer,!answer->empty());
-        if(!prefs_.calendar.empty() && now>=next_calendar_) {
+        if(now>=next_calendar_) {
             next_calendar_=now+60000;
-            try {
+            std::string next;
+            calendar_.clear();
+            if(!prefs_.calendar.empty()) try {
                 calendar_=read_calendar(prefs_.calendar);
-                auto next=next_appointment(calendar_,std::time(nullptr));
-                if(next!=prior_appointment_) {
-                    link_.set(text(Op::Schedule,next));prior_appointment_=std::move(next);
-                }
-            } catch(const std::exception&) {calendar_.clear(); store_.log("calendar.unavailable");}
+                next=next_appointment(calendar_,std::time(nullptr));
+            } catch(const std::exception&) {store_.log("calendar.unavailable");}
+            if(next!=prior_appointment_) {
+                // A single NUL also clears the display on pre-R2 firmware.
+                link_.set(next.empty()?Bytes{uint8_t(Op::Schedule),0}:text(Op::Schedule,next));
+                prior_appointment_=std::move(next);
+            }
         }
     }
     void refresh_policy(Millis now) {
@@ -321,6 +332,9 @@ class Engine final:public Observer {
         if(!local_asr_ && !prefs_.speech.recognize) p.audio=false; // No unused microphone traffic.
         if(ending_ && prefs_.speech.recognize) p.audio=false;
         if(sent_!=p) {
+            if(!sent_ || (sent_->fps==0 && !sent_->audio && !sent_->motion && !sent_->sound)) {
+                next_calendar_=0;prior_appointment_.clear();
+            }
             if(sent_ && sent_->motion && !p.motion && !remote_busy_) link_.stop();
             if(!sent_ || sent_->fps!=p.fps) next_frame_=0;
             link_.set(p.bytes()); sent_=p;
@@ -360,7 +374,13 @@ public:
         if(!same_weather) {next_weather_=0;current_weather_.clear();}
         owner_=store_.owner(prefs_.scope());
         prior_appointment_.clear();calendar_.clear();next_calendar_=0;
-        if(changed || !link_.online()) link_.configure({prefs_.ip,prefs_.port,prefs_.com},store_.unseal(0,"peer"));
+        if(!changed && link_.online()) try {
+            link_.set({uint8_t(Op::Schedule),0});
+            link_.set({uint8_t(Op::Text),0});
+        } catch(const Error&) {link_.close();}
+        // After HELLO the device may already be active while CAPS is still in flight.
+        // A same-endpoint mode reload must not tear down that authenticated probe.
+        if(changed || !link_.busy()) link_.configure({prefs_.ip,prefs_.port,prefs_.com},store_.unseal(0,"peer"));
     }
     void opened(K kind,const Frame& caps) override {
         playback_.reset();
@@ -415,7 +435,8 @@ public:
         default:break;
         }
     }
-    void action(Action a,unsigned value) {
+    void wifi_saved(bool ok) override {notify(ok?Notice::WifiSaved:Notice::WifiFailed);}
+    void action(Action a,unsigned value,const provisioning::Profile* profile) {
         switch(a) {
         case Action::Reload:reload();break;
         case Action::Lock:case Action::Suspend:
@@ -423,6 +444,11 @@ public:
             link_.close();cancel_media();store_.log(a==Action::Lock?"locked":"suspended");break;
         case Action::Unlock:behavior_.lock(false);break;
         case Action::Wake:link_.close();behavior_.sleep(false);break;
+        case Action::WifiSetup:
+            try {
+                if(!profile || !behavior_.may_connect() || !link_.provision(*profile)) wifi_saved(false);
+            } catch(const Error&) {link_.close();wifi_saved(false);}
+            break;
         case Action::Pair:
             if(!behavior_.may_connect() || !link_.pair(now_ms())) notify(Notice::PairFailed);
             break;
@@ -457,6 +483,8 @@ public:
                 if(audio_until_ && now>=audio_until_) finish_talk(now,false);
                 dispatch_capture(now);
                 speech_result(now);
+                // Install the new scene before publishing its first calendar or reply.
+                if(!sent_) refresh_policy(now);
                 results(now);tools(now);refresh_policy(now);pump(now_ms());
             }
         } catch(const Error&) {link_.close();}
@@ -474,6 +502,10 @@ void Controller::post(Action a,unsigned value) {
     {std::scoped_lock lock(mutex_); commands_.push_back({a,value});}
     changed_.notify_one();
 }
+void Controller::provision(std::unique_ptr<provisioning::Profile> p) {
+    {std::scoped_lock lock(mutex_); commands_.push_back({Action::WifiSetup,0,std::move(p)});}
+    changed_.notify_one();
+}
 void Controller::run() noexcept {
     try {
         SetThreadDescription(GetCurrentThread(),L"RobotHost link");
@@ -484,8 +516,9 @@ void Controller::run() noexcept {
             std::deque<Entry> work;
             {std::scoped_lock lock(mutex_);work.swap(commands_);}
             if(!work.empty()) eco(false);
-            for(auto entry:work) {
-                engine.action(entry.action,entry.value);
+            for(auto& entry:work) {
+                engine.action(entry.action,entry.value,entry.profile.get());
+                entry.profile.reset();
                 if(entry.action==Action::Quit) return;
             }
             if(!work.empty()) eco(true);

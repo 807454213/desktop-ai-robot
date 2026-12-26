@@ -14,6 +14,7 @@ void check_length(Type type, size_t n) {
     case Type::Hello: case Type::Ping: ok=n==0; break;
     case Type::State: case Type::Caps: ok=n==4 || n==8; break;
     case Type::Ack: ok=n==4; break;
+    case Type::Wifi: ok=n>=provisioning::min_size && n<=provisioning::max_size; break;
     case Type::Time: ok=n==8; break;
     case Type::Event: ok=n==1; break;
     case Type::Set: case Type::Error: ok=n>0 && n<=512; break;
@@ -37,6 +38,7 @@ void validate(const Frame& f) {
                (tag&0x7fff)>=play_limit || tag==play_limit-1) throw Error("invalid speech block");
         } else if(tag>play_limit && tag!=play_done && tag!=play_failed) throw Error("invalid speech progress");
     }
+    if(f.type==Type::Wifi && !provisioning::valid(b)) throw Error("invalid Wi-Fi profile");
     if(f.type!=Type::Set) return;
     bool ok=false;
     switch (Op(b[0])) {

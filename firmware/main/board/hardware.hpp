@@ -27,6 +27,7 @@ struct AccessPoint {
     char ssid[33]{};
     char password[65]{};
 };
+bool save_wifi_profile(View data);
 bool wifi_profile(int index,AccessPoint& result);
 struct Runtime {
     Node node;

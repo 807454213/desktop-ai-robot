@@ -11,9 +11,10 @@ Key Button::poll(bool pressed, Ms now) {
         else { pending_=true; released_=now; }
     }
     if (down_ && !held_ && now-press_>=500) {
+        const bool ask=pending_ && press_-released_<=350;
         pending_=false;
         held_=true;
-        return Key::Hold;
+        return ask?Key::Ask:Key::Hold;
     }
     if (!raw_ && !down_ && pending_ && now-released_>=350) { pending_=false; return Key::Single; }
     return Key::None;
@@ -122,13 +123,13 @@ void Control::key(Key event, Ms now) {
             push(Event::Stop);
         } else { status_=false; push(Event::Home); }
         break;
-    case Key::Hold:
+    case Key::Hold: case Key::Ask:
         if (live_ && !sound_.busy(now) && !privacy() && !low_ && !user_.muted && user_.mode!=Mode::Meeting && (policy_&4)) {
             motion_.stop();
             ++epoch_;
             talking_=true;
             talk_at_=now;
-            push(Event::Talk);
+            push(event==Key::Ask?Event::Ask:Event::Talk);
         }
         break;
     case Key::Release: end_voice(); break;
@@ -172,7 +173,12 @@ void Control::apply(View b, Ms now) {
         const bool blocked=mode==Mode::Meeting || privacy() || user_.muted;
         const uint8_t flags=blocked?0:b[3];
         const uint8_t fps=blocked?0:b[2];
-        if (mode!=user_.mode || flags!=policy_ || fps!=fps_) ++epoch_;
+        const bool changed=mode!=user_.mode;
+        if (changed || flags!=policy_ || fps!=fps_) ++epoch_;
+        if (changed) {
+            identified_=false;
+            end_voice();
+        }
         user_.mode=mode;
         policy_=flags;
         fps_=fps;
@@ -180,7 +186,7 @@ void Control::apply(View b, Ms now) {
         if (!(policy_&4)) end_voice();
         if (!(policy_&8)) identified_=false;
         if (!movable()) motion_.stop();
-        if (blocked || (!fps && !flags)) {
+        if (changed || blocked || (!fps && !flags)) {
             hint_until_=0;
             schedule_.fill(0);
             answer_.fill(0);
@@ -205,7 +211,7 @@ void Control::apply(View b, Ms now) {
         auto& dst=text?answer_:schedule_;
         dst.fill(0);
         std::memcpy(dst.data(),b.data()+1,b.size()-1);
-        if (text) { text_at_=now; hint_until_=now+8000; }
+        if (text) { text_at_=now; hint_until_=dst[0]?now+8000:0; }
         break;
     }
     }

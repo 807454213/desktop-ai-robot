@@ -192,6 +192,78 @@ void handoff() {
     r.advance(9609);
     CHECK(!too_soon.feed(r.c,packet(Type::Set,24,2,{2,0,5,7}),r.now));
 }
+void provisioning_checks() {
+    provisioning::Profile config;
+    CHECK(!config.assign(2,"x","12345678"));
+    CHECK(!config.assign(0,"","12345678"));
+    CHECK(!config.assign(0,"x","1234567"));
+    CHECK(!config.assign(0,"x","1234567\n"));
+    CHECK(!config.assign(0,std::string(33,'x'),"12345678"));
+    CHECK(!config.assign(1,"x",std::string(64,'x')));
+    CHECK(config.assign(1,std::string(32,'a'),std::string(63,'b')));
+    const auto cmd=packet(Type::Wifi,12,3,Bytes(config.bytes().begin(),config.bytes().end()));
+    for(auto path:{Link::Tcp,Link::Cdc}) {
+        Rig r;r.usb=true;r.advance(2100);
+        Session s(path,r.now);
+        if(path==Link::Tcp)r.active(s);
+        else CHECK(s.feed(r.c,packet(Type::Hello,12,1),r.now));
+        CHECK(!s.feed(r.c,cmd,r.now) && !s.wifi_pending());
+    }
+    Rig r;r.usb=true;r.advance(2100);
+    Session pairing(Link::Cdc,r.now,true,123456);
+    CHECK(pairing.feed(r.c,packet(Type::Hello,12,1),r.now));
+    CHECK(!pairing.feed(r.c,cmd,r.now) && !pairing.wifi_pending());
+    Session usb(Link::Cdc,r.now);
+    CHECK(usb.feed(r.c,packet(Type::Hello,12,1),r.now));
+    r.advance(r.now+2100);
+    CHECK(usb.feed(r.c,packet(Type::Set,12,2,{2,0,1,4}),r.now));
+    CHECK(usb.feed(r.c,cmd,r.now) && usb.wifi_pending());
+    CHECK(!usb.persist_wifi([](View){return false;}) && !usb.wifi_pending());
+    Reply reply;
+    while(usb.next(r.c,reply,r.now)) CHECK(reply.type!=Type::Ack || u32(reply.data.data())!=3);
+    CHECK(usb.feed(r.c,cmd,r.now) && !usb.wifi_pending());
+    auto malformed=packet(Type::Wifi,12,4,Bytes(config.bytes().begin(),config.bytes().end()));
+    malformed[25]=33;
+    CHECK(!usb.feed(r.c,malformed,r.now) && !usb.wifi_pending());
+}
+void scenes() {
+    Rig r;
+    r.usb=true; r.advance(2100);
+    CHECK(r.c.bind(Link::Cdc,12,r.now));
+    unsigned seq=0;
+    auto set=[&](Bytes b) {CHECK(r.c.handle({Type::Set,12,++seq,b},r.now));};
+    set({2,0,1,15});
+    r.click();
+    CHECK(r.c.screen(r.now).status);
+    for(uint8_t mode:{U(1),U(0)}) {
+        set({8,1});
+        set(pc::text(pc::Op::Schedule,"private"));
+        CHECK(r.c.screen(r.now).text[0]=='p');
+        set(pc::text(pc::Op::Text,"reply"));
+        CHECK(r.c.screen(r.now).text[0]=='r');
+        set({1}); set({2,mode,1,12});
+        CHECK(!r.c.screen(r.now).text[0] && !r.c.screen(r.now).identified);
+        CHECK(!r.c.screen(r.now+9000).text[0]);
+    }
+    set(pc::text(pc::Op::Schedule,"deleted"));
+    set({10,0});
+    CHECK(!r.c.screen(r.now).text[0]);
+}
+void question() {
+    for (bool ask:{false,true}) {
+        Rig r; r.advance(2100); Session s(Link::Tcp,r.now); r.active(s);
+        if(ask) r.tap();
+        r.pressed=true; r.advance(r.now+550);
+        Event e{};
+        CHECK(r.c.pop(e) && e==(ask?Event::Ask:Event::Talk));
+        r.pressed=false; r.advance(r.now+60);
+        CHECK(r.c.pop(e) && e==Event::End && !r.c.pop(e));
+        r.privacy=true; r.advance(r.now+30);
+        CHECK(r.c.pop(e) && e==Event::PrivacyOn);
+        r.tap(); r.pressed=true; r.advance(r.now+560);
+        CHECK(!r.c.pop(e) && !r.c.media().recording);
+    }
+}
 void privacy() {
     Rig r;
     r.advance(2100);
@@ -510,7 +582,10 @@ void offline() {
 int main(int argc, char** argv) try {
     CHECK(argc==2);
     const std::string name=argv[1];
-    if (name=="framing") framing();
+    if (name=="provisioning") provisioning_checks();
+    else if (name=="scenes") scenes();
+    else if (name=="question") question();
+    else if (name=="framing") framing();
     else if (name=="motion") motion();
     else if (name=="handoff") handoff();
     else if (name=="privacy") privacy();

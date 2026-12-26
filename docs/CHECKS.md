@@ -1,27 +1,29 @@
-# E 版工程检查与验收边界
+# E 版工程检查与验收边界（历史资料）
 
-2026-12-22 · [设计](DESIGN.md) · [逐脚表](eda/exports-E/Pin-map.csv) · [计算输出](eda/exports-E/checks/numeric.txt) · [D 版历史检查](.ai/backups/20261222-D-before-E/CHECKS.md)
+当前打样和装配请使用 [R2 复核](R2-打样与复核.md) 与 [R2 来料检查](../procurement/R2-来料与首板检查.md)。以下旧位号、采购、原路径和测试结论仅供追溯。旧导出物已清理。
+
+2026-12-22 · 设计（原路径 `DESIGN.md`） · 逐脚表（原路径 `eda/exports-E/Pin-map.csv`） · 计算输出（原路径 `eda/exports-E/checks/numeric.txt`） · D 版历史检查（原路径 `.ai/backups/20261222-D-before-E/CHECKS.md`）
 
 **离线已核对，整机待验证。** 计算值用于选料和确定首测上限。未接电池、真实 USB、扬声器或舵机。未烧录或提交生产。
 
 ## 1. 立创专业版 4.1.128
 
-[工程](eda/Desktop-AI-Robot-E/Desktop-AI-Robot-E.eprj3) 六页，依次为 P1、P2、P3、P4、P5、P7。先 ERC，再各自同步至 PCB。保存、关闭、重开后从编辑器读回网表、元件、焊盘、图层和 DRC。按 [连接表](CONNECTIONS.md) 逐脚比较原理图及转板网络，别名区分 EP、电源座屏蔽脚和 LED 极性。查得 459 条逻辑端点，含功能预留与独立 NC。428 个器件焊盘逐一核网及坐标，包括 U12 的重复地焊盘、SW1 的机械脚，另有八个安装孔。
+工程（原路径 `eda/Desktop-AI-Robot-E/Desktop-AI-Robot-E.eprj3`） 六页，依次为 P1、P2、P3、P4、P5、P7。先 ERC，再各自同步至 PCB。保存、关闭、重开后从编辑器读回网表、元件、焊盘、图层和 DRC。按 连接表（原路径 `CONNECTIONS.md`） 逐脚比较原理图及转板网络，别名区分 EP、电源座屏蔽脚和 LED 极性。查得 459 条逻辑端点，含功能预留与独立 NC。428 个器件焊盘逐一核网及坐标，包括 U12 的重复地焊盘、SW1 的机械脚，另有八个安装孔。
 
 | 项目 | P02 底板 | P01 头板 |
 |---|---:|---:|
 | 板框、铜层 | 75×50 mm，2 | 46×45 mm，2 |
 | 位号、装机、网络 | 73、70、41 | 63、61、61 |
 | 符号引脚、NC、器件焊盘 | 222、9、224 | 196、6、204 |
-| [板框回读](eda/exports-E/native) 最大轮廓偏差 | 0.140 µm | 0.160 µm |
+| 板框回读（原路径 `eda/exports-E/native`） 最大轮廓偏差 | 0.140 µm | 0.160 µm |
 | 最小焊盘铜到边 | 0.300 mm | 0.400 mm |
-| ERC 错误 / 警告组 | [0 / 1](eda/exports-E/checks/P02-ERC.json) | [0 / 20](eda/exports-E/checks/P01-ERC.json) |
-| DRC 未连接项 | [213](eda/exports-E/checks/P02-DRC.json) | [179](eda/exports-E/checks/P01-DRC.json) |
+| ERC 错误 / 警告组 | 0 / 1（原路径 `eda/exports-E/checks/P02-ERC.json`） | 0 / 20（原路径 `eda/exports-E/checks/P01-ERC.json`） |
+| DRC 未连接项 | 213（原路径 `eda/exports-E/checks/P02-DRC.json`） | 179（原路径 `eda/exports-E/checks/P01-DRC.json`） |
 | 其余布局 DRC / 导线长度 | 0 / 0 mm | 0 / 0 mm |
 
 - **ERC 仅错误模式通过，含警告模式未通过。** J1、C21 项目校正封装触发一组 ATTRMATCHCODE，保留本地封装，生产前对图。头板 19 组 SHOWDANDLING、1 组 SHOWFLOATING，涉及待落件功能口和背光。未设置全局忽略。六页原生元件重叠检查均为零。两板所有网络均尚未布线，完整 DRC 未通过。
-- **回读材料**　[原理图与 PCB 网表](eda/exports-E/netlists) · [放置表](eda/exports-E/PCB-placement.csv) · [焊盘明细](eda/exports-E/PCB-pads.csv)。P2 电池 J4、P5 相机 J2、裸屏 J3、开关 SW2 与 R64 起留功能口和空间。SP1 在壳体上，J7 已落直焊孔。
-- **机械**　沿用 D 版 STEP。按 E 放置坐标加入 J8 含帽高 10.5 mm、C51 焊后高 2.2 mm 等包络，未发现新增实体穿透，滑盖端部行程余量最小 0.25 mm。见[几何输出](eda/exports-E/checks/fit.json)。未含实物偏差、活动线束或泡棉变形。旧版估重 44.45 g、偏心 1.39 mm 只作参考。E 在 50 g、偏心 ≤5 mm 时重力矩上界约 2.45 mN·m，防滑按 ≥3.68 mN·m 加实测线束回弹留量。装总成后实称、平衡找重心，在全俯仰范围验证断电保持和启动不过流。
+- **回读材料**　原理图与 PCB 网表（原路径 `eda/exports-E/netlists`） · 放置表（原路径 `eda/exports-E/PCB-placement.csv`） · 焊盘明细（原路径 `eda/exports-E/PCB-pads.csv`）。P2 电池 J4、P5 相机 J2、裸屏 J3、开关 SW2 与 R64 起留功能口和空间。SP1 在壳体上，J7 已落直焊孔。
+- **机械**　沿用 D 版 STEP。按 E 放置坐标加入 J8 含帽高 10.5 mm、C51 焊后高 2.2 mm 等包络，未发现新增实体穿透，滑盖端部行程余量最小 0.25 mm。见几何输出（原路径 `eda/exports-E/checks/fit.json`）。未含实物偏差、活动线束或泡棉变形。旧版估重 44.45 g、偏心 1.39 mm 只作参考。E 在 50 g、偏心 ≤5 mm 时重力矩上界约 2.45 mN·m，防滑按 ≥3.68 mN·m 加实测线束回弹留量。装总成后实称、平衡找重心，在全俯仰范围验证断电保持和启动不过流。
 
 ## 2. 电源与语音核算
 
@@ -83,7 +85,7 @@ U1 热焊盘接地，17/18 各走低阻回路。C4 靠 24，C5 靠 23，C6 背�
 
 ### 2.6 采集与隐私
 
-主控按 31 路业务信号检查。GPIO40 对应 U12.33，未布线且无拉输入。DVP、FPC 和三轨约束见 [设计 §3](DESIGN.md)。滑盖关闭和 CPU 复位时检查失电相机及话筒无反送，GPIO19/20 数据链不经过 U1。不能用软件按键代替 SW2 断电。
+主控按 31 路业务信号检查。GPIO40 对应 U12.33，未布线且无拉输入。DVP、FPC 和三轨约束见 设计 §3（原路径 `DESIGN.md`）。滑盖关闭和 CPU 复位时检查失电相机及话筒无反送，GPIO19/20 数据链不经过 U1。不能用软件按键代替 SW2 断电。
 
 ### 2.7 头板音频
 
@@ -94,7 +96,7 @@ U1 热焊盘接地，17/18 各走低阻回路。C4 靠 24，C5 靠 23，C6 背�
 | 两级无缓冲低通、隔直和输入 | 峰值 1.782 倍，约 116～6265 Hz。312.5 kHz 对电阻增益约 −51.8 dB |
 | 1 kHz 满幅 | 以 ±114 码连续参考算约 0.395 W。电源 3.0～3.3 V、外阻 ±1%、外容 ±10% 组合得 0.339～0.435 W。实际截零后的 S16 正弦约 0.390 W，峰值 30000 的正弦约 0.327 W |
 | 提示音和闹钟 | 本地正弦 ±52 码，约 82 mW，保持前版响度量级。语音的最大幅度不直接用于闹钟 |
-| [D 试播](eda/exports-D/checks/speech-from-duty.wav) 与 [E 试播](eda/exports-E/checks/speech-from-duty.wav) | 同一试播文案，分别按每码 480、256 还原。整句含停顿，估算由 2.107 增至 26.972 mW，约 12.8 倍、+11.07 dB。E 理想基带峰值约 2.61 V。不能等同声压或保证模拟无削顶 |
+| D 试播（原路径 `eda/exports-D/checks/speech-from-duty.wav`） 与 E 试播（原路径 `eda/exports-E/checks/speech-from-duty.wav`） | 同一试播文案，分别按每码 480、256 还原。整句含停顿，估算由 2.107 增至 26.972 mW，约 12.8 倍、+11.07 dB。E 理想基带峰值约 2.61 V。不能等同声压或保证模拟无削顶 |
 
 **启停裕量。** [ESP32-S3 表 2-2](https://documentation.espressif.com/esp32-s3_datasheet_en.pdf#page=18) 列 GPIO18 典型上电高脉冲 60 µs。R82 同步减至 3.9 kΩ。若仍为 4.7 kΩ，则与新 R83 等分，2.4 V 驱动下仅 1.20 V，未计误差已无余量。按阻值 ±1%、C52 有效 0.47～1.20 µF、外部漏电另假设 ±10 µA，VOH=2.40 V 的最差稳态约 1.278 V，余量约 78 mV。该漏电是假设，不能把数据表整机关断电流当作输入漏电保证。
 
@@ -102,10 +104,10 @@ U1 热焊盘接地，17/18 各走低阻回路。C4 靠 24，C5 靠 23，C6 背�
 
 ## 3. E 版软件实跑
 
-- [上位机](host/src/audio/playback.cpp) 共用 PCM 处理，每 20 ms 帧 RMS ≥256 才纳入整句能量，保留原有停顿。增益取 10800/RMS 与 6 的较小者。超过 17000 的部分按 13000×超量/(13000+超量) 平滑压缩，符号对称，头尾各 5 ms 淡化。用双极性异常峰夹在 ±1800 片段中验证，整句无有效帧时拒绝播放。
-- [固件](firmware/main/core/playback.hpp) 按 128+截零(114×S16/32768)，负满幅、零、正满幅严格核对为 14、128、241。随量程修正回环 WAV 每码乘数，避免旧 ×480 在新范围溢出 16 位。保留独立逐样本预期，固件的实际语音测试另要求两端不超过 ±104 码、双向均有足够摆幅。未重跑 QEMU 或长测。
+- [上位机](../host/src/audio/playback.cpp) 共用 PCM 处理，每 20 ms 帧 RMS ≥256 才纳入整句能量，保留原有停顿。增益取 10800/RMS 与 6 的较小者。超过 17000 的部分按 13000×超量/(13000+超量) 平滑压缩，符号对称，头尾各 5 ms 淡化。用双极性异常峰夹在 ±1800 片段中验证，整句无有效帧时拒绝播放。
+- [固件](../firmware/main/core/playback.hpp) 按 128+截零(114×S16/32768)，负满幅、零、正满幅严格核对为 14、128、241。随量程修正回环 WAV 每码乘数，避免旧 ×480 在新范围溢出 16 位。保留独立逐样本预期，固件的实际语音测试另要求两端不超过 ±104 码、双向均有足够摆幅。未重跑 QEMU 或长测。
 - **实际构建**　MSVC x64 Release，轻量和完整版为同一 EXE，各自带唯一 CPU ORT。ESP-IDF 默认受限镜像应用 837584 B，启动加载器 13504 B。TinyUSB 编译期检查 500 mA 对应描述符 250。未标定舵机、相机及背光仍按现有安全配置关闭。未部署。
-- **核心测试**　[Windows 4/4](eda/exports-E/checks/tests-host.log)，包括 core、sapi_memory、cloud_codec_and_permissions、voice_device_core。首次并发启动两套测试，[回环未取得托盘单实例](eda/exports-E/checks/tests-fw.log)。前一测试退出后独立运行，[固件原生 9/9](eda/exports-E/checks/tests-fw-repeat.log) 全过，覆盖帧、运动、切换、隐私、离线、媒体、播放、双向 TLS、RobotHost 回环。原先的 D 版长测只作历史记录。
+- **核心测试**　Windows 4/4（原路径 `eda/exports-E/checks/tests-host.log`），包括 core、sapi_memory、cloud_codec_and_permissions、voice_device_core。首次并发启动两套测试，回环未取得托盘单实例（原路径 `eda/exports-E/checks/tests-fw.log`）。前一测试退出后独立运行，固件原生 9/9（原路径 `eda/exports-E/checks/tests-fw-repeat.log`） 全过，覆盖帧、运动、切换、隐私、离线、媒体、播放、双向 TLS、RobotHost 回环。原先的 D 版长测只作历史记录。
 - **听检**　真实 Windows 合成 → 本地 TCP/TLS → 固件共用解析、队列与采样 → 占空码 WAV。102752 点、6.422 s，61322 个非中点，范围 31～226，PCM 绝对峰 25088，满量程溢出或碰顶 0 点。听检“你好，我是你的桌面机器人，这是机身语音试播”，停顿正常，未听到明显破音。按键指令、本地 Zipformer、计时器和语音恢复完成。云端只走模拟服务，不含真实密钥或付费调用。实体 PWM、BTL、扬声器声音和声压未测。
 
 ## 4. 最终布线后的实物验收 · 均待验证

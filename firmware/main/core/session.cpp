@@ -27,6 +27,7 @@ bool Session::accept(Control& t, const Frame& f, Ms now) {
         rx_=f.seq;
         started_=last_=state_at_=now;
         prior_=t.snapshot();
+        if(link_==Link::Cdc && !pair_) prior_.bytes[0]|=WifiSetup;
         return enqueue({Type::Caps,8,prior_.bytes});
     }
     if (gen_!=f.gen || f.seq<=rx_) return true; // no liveness credit on replay
@@ -44,6 +45,14 @@ bool Session::accept(Control& t, const Frame& f, Ms now) {
         commit_=f.type==Type::Event && sent_confirm_ && t.confirming();
         return commit_; // only a two-sided physical confirmation can persist a key
     }
+    if (f.type==Type::Wifi) {
+        // Never provision over TCP, a pairing handshake or a probing USB connection.
+        if(link_!=Link::Cdc || !owns(t) || !t.usb() || wifi_pending()) return false;
+        std::copy(f.data.begin(),f.data.end(),pending_wifi_.raw.begin());
+        pending_wifi_.size=f.data.size();
+        wifi_seq_=f.seq;
+        return true;
+    }
     if (f.type==Type::Play) {
         // No provisional audio, no claim of ownership through a media packet.
         return owns(t) && t.handle(f,now);
@@ -57,6 +66,15 @@ bool Session::accept(Control& t, const Frame& f, Ms now) {
     Reply ack{Type::Ack,4};
     put32(ack.data.data(),f.seq);
     return enqueue(ack);
+}
+bool Session::persist_wifi(bool (*save)(View)) {
+    if(!wifi_pending()) return false;
+    const bool ok=save && save(pending_wifi_.bytes());
+    pending_wifi_.clear();
+    Reply ack{Type::Ack,4};
+    put32(ack.data.data(),wifi_seq_);
+    wifi_seq_=0;
+    return ok && enqueue(ack);
 }
 bool Session::feed(Control& t, View in, Ms now) {
     if (!valid(t,now) ||
@@ -90,7 +108,8 @@ bool Session::next(Control& t, Reply& out, Ms now) {
         std::copy(playback.begin(),playback.end(),out.data.begin());
         return true;
     }
-    const auto state=t.snapshot();
+    auto state=t.snapshot();
+    if(link_==Link::Cdc && !pair_) state.bytes[0]|=WifiSetup;
     if (state.bytes[0]!=prior_.bytes[0] || now-state_at_>=1000 ||
         (now-state_at_>=100 && !std::equal(state.bytes.begin()+4,state.bytes.end(),prior_.bytes.begin()+4))) {
         state_at_=now;
@@ -107,6 +126,7 @@ bool Session::header(Header& h, Type t, Ms now, size_t len) {
 void Session::drop(Control& target) {
     if (pair_ && gen_) target.cancel_pair();
     if (gen_) target.lost(link_,gen_);
+    pending_wifi_.clear();wifi_seq_=0;
     active_=false;
     gen_=0;
     commit_=false;

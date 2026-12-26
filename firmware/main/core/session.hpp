@@ -13,6 +13,8 @@ struct Reply {
 // heartbeats, but has no access to TCP's controls, audio, image or event queue.
 class Session {
     Parser parser_;
+    provisioning::Profile pending_wifi_;
+    uint32_t wifi_seq_{};
     Link link_;
     bool pair_, active_{}, sent_confirm_{}, commit_{};
     uint32_t gen_{}, rx_{}, tx_{};
@@ -32,6 +34,8 @@ public:
     bool header(Header& h, Type t, Ms now, size_t n);
     bool owns(const Control& t) const { return active_ && t.current(link_,gen_); }
     void drop(Control& target);
+    bool wifi_pending() const {return wifi_seq_!=0;}
+    bool persist_wifi(bool (*save)(View));
     bool commit_pair() const { return commit_; }
     uint32_t generation() const { return gen_; }
 };

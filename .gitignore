@@ -13,6 +13,7 @@ host/RobotHost-Cloud/
 host/RobotHost-Cloud.zip
 
 # Python & OS scratch
+tools/.venv-r2/
 **/__pycache__/
 *.pyc
 *.pyo

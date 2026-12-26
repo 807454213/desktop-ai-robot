@@ -31,6 +31,7 @@ bool Parser::header() {
     const uint32_t len=u32(p+20);
     switch (Type(p[3])) {
     case Type::Hello: case Type::Ping: if (len) return false; break;
+    case Type::Wifi: if(len<provisioning::min_size || len>provisioning::max_size) return false; break;
     case Type::Time: if (len!=8) return false; break;
     case Type::Set: case Type::Error: if (!len || len>512) return false; break;
     case Type::Play: if (len!=4 && len!=4+pcm_length) return false; break;
@@ -62,6 +63,7 @@ bool valid_command(View b) {
 }
 
 bool Parser::valid() const {
+    if (Type(bytes_[3])==Type::Wifi) return provisioning::valid(View(bytes_).subspan(24,want_-24));
     if (Type(bytes_[3])==Type::Play) {
         const uint16_t tag=u16(bytes_.data()+26);
         return u16(bytes_.data()+24) && (want_==28 ? tag==play_cancel :

@@ -56,7 +56,10 @@ def geometry(z,old,pads):
         return sorted((a.x1,a.y1,a.x2,a.y2,getattr(a,'cx',None),getattr(a,'cy',None),
                        getattr(a,'clockwise',None),a.aperture.diameter) for a in gerber(file,'GKO').objects)
     assert edge(z)==edge(old)
-    assert len(edge(z))==8
+    check_p02_lands(z,pads)
+
+def check_p02_lands(z,pads):
+    assert len(gerber(z,'GKO').objects)==8
     plate=drill(z,'PTH_Through_Via')
     top={k:gerber(z,k) for k in ('GTL','GTS','GTP')}
     for i,(x,y,b,h) in enumerate([(9.275,-4,1.15,.35),(9.125,-3.45,1.45,.20),
@@ -74,7 +77,7 @@ def geometry(z,old,pads):
         pad=box(x-b/2,y-h/2,x+b/2,y+h/2)
         for a,c,d,f in plate:
             assert pad.distance(Point((a+d)/2,(c+f)/2)) >= (d-a)/2+.05,ref
-    print('Board edge, fixed drills, U3 lands/mask/paste and via keep-out OK')
+    print('U3 lands/mask/paste and via keep-out OK')
 
 def verify(resistance=False):
     if not __debug__:

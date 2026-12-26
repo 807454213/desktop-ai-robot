@@ -142,3 +142,10 @@ with tempfile.TemporaryDirectory(prefix="s3-", dir=build) as temp:
     (directory / "flash.bin").write_bytes(flash)
     expected = ssid.encode().ljust(33, b"\0") + password.encode().ljust(65, b"\0")
     run(directory, "wifi", expected)
+    keys, profiles = make_images([(ssid, password), ("office-test", "other-demo")], packed=True)
+    if any(s.encode() in profiles for s in (ssid, password, "office-test", "other-demo")):
+        raise RuntimeError("Cleartext network data in USB-format NVS")
+    flash[0xf000:0x10000] = keys
+    flash[0x7d0000:] = profiles
+    (directory / "flash.bin").write_bytes(flash)
+    run(directory, "wifi-usb", expected)

@@ -168,7 +168,7 @@ void Store::save(const Settings& c,std::optional<std::string_view> api_key,
             else seal(c.scope(),"speech.api",{reinterpret_cast<const uint8_t*>(speech_key->data()),speech_key->size()});
         }
         put(c.scope(),"prefs",{reinterpret_cast<const uint8_t*>(text.data()),text.size()});
-        put(0,"mode",wire::Bytes{uint8_t(c.mode),uint8_t(c.office_profile)});
+        // Only set_mode may change the live scene. A dialog can outlive a voice mute.
         exec("COMMIT");
     } catch(...) {exec("ROLLBACK"); throw;}
 }

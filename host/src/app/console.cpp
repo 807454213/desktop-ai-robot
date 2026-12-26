@@ -5,10 +5,10 @@ namespace robot::console {
 namespace {
 constexpr UINT_PTR surfaceId=831;
 
-constexpr int fields[]={IDC_COM,IDC_IP,IDC_PORT,IDC_ICS,IDC_WEATHER,IDC_ENDPOINT,IDC_MODEL,
+constexpr int fields[]={IDC_SSID,IDC_PASSPHRASE,IDC_COM,IDC_IP,IDC_PORT,IDC_ICS,IDC_WEATHER,IDC_ENDPOINT,IDC_MODEL,
     IDC_API,IDC_CAP,IDC_RESERVE,IDC_WORKSPACE,IDC_VOICE_KEY,IDC_VOICE_CAP};
 constexpr int buttons[]={IDC_OVERVIEW,IDC_DEVICE,IDC_LOCAL,IDC_SPEECH,IDC_CLOUD,IDC_SCENE,ID_WEB,
-    ID_EXIT,ID_SPEAKER,IDC_CONNECT,IDC_PAIR,IDC_PORT_LIST,IDC_TTS,IDC_BROWSE,IDC_ENROLL,IDC_FORGET,IDC_CLOUD_ON,IDC_REMOVE,
+    ID_EXIT,ID_SPEAKER,IDC_CONNECT,IDC_PAIR,IDC_WIFI,IDC_PORT_LIST,IDC_TTS,IDC_BROWSE,IDC_ENROLL,IDC_FORGET,IDC_CLOUD_ON,IDC_REMOVE,
     IDC_ASR_ON,IDC_VOICE_ON,IDC_VOICE_DROP,IDCANCEL,IDOK};
 constexpr UINT refreshTimer=711;
 constexpr wchar_t prop[]=L"RobotHost.Surface";
@@ -49,6 +49,7 @@ struct View {
         auto old=font;
         font=CreateFontW(-px(15*z),0,0,0,FW_NORMAL,0,0,0,DEFAULT_CHARSET,0,0,CLEARTYPE_QUALITY,0,L"Microsoft YaHei UI");
         for(int id:fields) if(HWND e=GetDlgItem(w,id))SendMessageW(e,WM_SETFONT,WPARAM(font),TRUE);
+        if(kind==IDD_WIFI)SendDlgItemMessageW(w,IDC_SLOT,WM_SETFONT,WPARAM(font),TRUE);
         if(old)DeleteObject(old);
     }
     void start();
@@ -128,8 +129,25 @@ void View::arrange(Canvas* c) {
         c->g.Clear(color(bg));
         c->fill({main()?rail:0,foot,W-rail,1},line);
         c->icon(0,x,foot+27,muted);
-        c->text(!main()?L"返回控制台保存后生效":dirty?L"有未保存的修改":L"设置保存在本机",
+        c->text(kind==IDD_WIFI?L"密码仅写入已配对的机器人":!main()?L"返回控制台保存后生效":dirty?L"有未保存的修改":L"设置保存在本机",
                 {x+29,foot+16,width-245,42},14,dirty?accent:muted,dirty);
+    }
+    if(kind==IDD_WIFI) {
+        if(c) {
+            c->badge(IDC_IP,x,23);
+            c->text(L"USB 配网",{x+54,16,width-55,33},23,ink,true);
+            c->text(L"通过已配对的 USB 连接写入 2.4 GHz WPA2 网络。",{x+54,49,width-54,22},14,muted);
+            c->text(L"保存位置",{x,91,105,38},15,ink,true);
+            c->text(L"网络名称",{x,145,105,40},15,ink,true);
+            c->text(L"网络密码",{x,201,105,40},15,ink,true);
+            card(*c,{x,263,width,89});
+            c->text(L"仅替换所选位置的网络，保留另一组网络和 USB 配对。",{x+18,274,width-36,30},14,ink,true);
+            c->text(L"收到写入确认后重启机器人，单击机身按键查看 IP 地址。",{x+18,307,width-36,30},14,muted);
+        }
+        put(IDC_SLOT,{x+109,96,width-109,112});
+        field(c,IDC_SSID,{x+109,145,width-109,40});
+        field(c,IDC_PASSPHRASE,{x+109,201,width-109,40});
+        return;
     }
     if(!main()) {
         bool speech=kind==IDD_SPEECH;
@@ -169,7 +187,7 @@ void View::arrange(Canvas* c) {
             }
             field(c,IDC_VOICE_CAP,{x+124,436,134,40});
         } else {
-            permission(IDC_CLOUD_ON,103,L"允许发送提问文本",L"仅发送主动提问的转写文本。音频上传由云端语音单独控制。");
+            permission(IDC_CLOUD_ON,103,L"允许发送提问文本",L"短按后立即长按提问，松开发送。音频上传需另行授权。");
             if(c)c->text(L"问答服务与语音服务分别授权，费用由服务商收取。",{a,155,width-40,24},13,muted);
             input(IDC_ENDPOINT,211,L"HTTPS 接口");
             input(IDC_MODEL,264,L"模型名称");
@@ -199,7 +217,7 @@ void View::arrange(Canvas* c) {
             c->text(L"工作区",{30,86,130,27},13,muted,true);
             c->text(L"云服务",{30,304,130,27},13,muted,true);
             c->fill({22,H-94,rail-44,1},line);
-            c->text(L"RobotHost   /   1.3",{28,H-77,rail-34,24},14,muted,true,StringAlignmentNear,true);
+            c->text(L"RobotHost   /   1.3.1",{28,H-77,rail-34,24},14,muted,true,StringAlignmentNear,true);
             
         } else {
             c->fill({18,307,rail-36,1},line);
@@ -256,7 +274,7 @@ void View::arrange(Canvas* c) {
                     {x+3,top+ch+13,width-6,27},14,muted);
             }
             const wchar_t* title=usb?(i?L"Wi-Fi 连接":L"USB 配对"):(i?L"天气服务":L"本地日历");
-            const wchar_t* desc=usb?(i?L"已配对后填写设备的局域网 IPv4 地址和端口。留空地址可关闭 Wi-Fi 连接。":
+            const wchar_t* desc=usb?(i?L"先通过 USB 配网，重启后填写机身状态页的 IPv4 地址。":
                 L"切至 RUN 档并连接 USB，核对两端短码后按设备确认键。"):
                 (i?L"填写返回 current.temperature_2m 的 HTTPS 地址。留空关闭天气服务。":
                 L"选择本机磁盘上的 .ics 文件，最大 2 MiB。清空路径即可停用。");
@@ -270,6 +288,7 @@ void View::arrange(Canvas* c) {
             if(usb) {
                 if(c)c->text(i?L"IPv4 地址":L"串口编号",{a,fy,88,42},15,ink,true);
                 if(i) {
+                    put(IDC_WIFI,{end-155,top+19,130,40});
                     field(c,IDC_IP,{a+90,fy,iw-285,42});
                     if(c)c->text(L"端口",{end-201,fy,57,42},15,ink,true);
                     field(c,IDC_PORT,{end-142,fy,117,42});
@@ -298,7 +317,7 @@ void View::paintButton(Canvas& c,HWND control,float width,float height) {
     bool toggle=id==IDC_TTS || id==IDC_ASR_ON || id==IDC_VOICE_ON || id==IDC_CLOUD_ON;
     bool remove=id==IDC_REMOVE || id==IDC_VOICE_DROP;
     bool on=(toggle||remove) && IsDlgButtonChecked(w,id)==BST_CHECKED;
-    c.g.Clear(color(nav || toggle || id==ID_SPEAKER || id==IDC_ENROLL || id==IDC_FORGET || id==IDC_BROWSE || id==IDC_PORT_LIST || id==IDC_PAIR?paper:bg));
+    c.g.Clear(color(nav || toggle || id==ID_SPEAKER || id==IDC_ENROLL || id==IDC_FORGET || id==IDC_BROWSE || id==IDC_PORT_LIST || id==IDC_WIFI || id==IDC_PAIR?paper:bg));
     if(id==ID_EXIT) {
         c.g.Clear(color(paper));c.fill(bounds,hot?0xffefec:paper,10);
         auto fg=hot?0xa33c39:muted;
@@ -369,6 +388,7 @@ void View::layout() {
         SetWindowPos(item,nullptr,px(b.x*z),px(b.y*z),px(b.w*z),px(b.h*z),
             SWP_NOZORDER|SWP_NOACTIVATE|SWP_SHOWWINDOW);
     };
+    if(kind==IDD_WIFI)place(IDC_SLOT);
     for(int id:fields)place(id);
     for(int id:buttons)place(id);
     RedrawWindow(w,nullptr,nullptr,RDW_INVALIDATE|RDW_ALLCHILDREN);
@@ -476,7 +496,7 @@ void View::start() {
     MONITORINFO m{sizeof(m)};
     GetMonitorInfoW(MonitorFromWindow(w,MONITOR_DEFAULTTONEAREST),&m);
     RECT area=m.rcWork;
-    auto r=frame(main()?1080.f:646.f,main()?706.f:626.f);
+    auto r=frame(main()?1080.f:646.f,main()?706.f:kind==IDD_WIFI?450.f:626.f);
     int width=std::min(r.right-r.left,area.right-area.left-16L),height=std::min(r.bottom-r.top,area.bottom-area.top-16L);
     RECT center=area;
     if(!main())GetWindowRect(GetParent(w),&center);

@@ -167,6 +167,12 @@ void database(const fs::path& root) {
         a.tts=true;
         db.save(a);
         CHECK(db.settings().tts && !db.settings(Mode::Office).tts);
+        auto stale=a;
+        db.set_mode(Mode::Office);
+        stale.port=7700;
+        db.save(stale);
+        CHECK(db.settings().mode==Mode::Office && !db.settings().tts);
+        db.set_mode(Mode::Home);
         a.tts=false;
         db.save(a);
         CHECK(!db.settings().tts && db.settings().port==7432);

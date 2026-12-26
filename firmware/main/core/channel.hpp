@@ -24,7 +24,7 @@ public:
     Channel(Node& node, Mailbox& mail, Link link, Ms (*clock)());
     ~Channel();
     bool start(Identity& identity, const Trust& trust, Stream stream);
-    Step service();
+    Step service(bool (*save_wifi)(View)=nullptr);
     const Pin& peer() const { return tls_.peer(); }
     bool active() const;
     bool pending() const { return !pending_.payload.empty(); }

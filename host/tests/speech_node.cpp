@@ -21,7 +21,7 @@ void exercise(const fs::path& folder,const fs::path& tmp,bool enabled) {
     CHECK(fs::create_directories(tmp));
     CHECK(SetEnvironmentVariableW(L"LOCALAPPDATA",tmp.c_str()));
     const auto dir=tmp/L"RobotHost";
-    Listener listener;
+    Listener listener, questions;
     fw::Identity id;fw::Pin pin{};fw::Trust trust;
     CHECK(id.init(entropy,{}) && id.pin(pin));
     {
@@ -33,7 +33,10 @@ void exercise(const fs::path& folder,const fs::path& tmp,bool enabled) {
             auto s=db.settings(mode);s.port=listener.port;s.ip="127.0.0.1";
             if(enabled) {
                 s.tts=mode==Mode::Home;s.speech={true,s.tts,"llm-sim",6};
-                db.save(s,{},"TEST-ONLY-NEVER-A-KEY");
+                if(mode==Mode::Office) {
+                    s.cloud={true,L"https://127.0.0.1:"+std::to_wstring(questions.port)+L"/test","mock",1,1};
+                    db.save(s,"TEST-ONLY-QUESTION","TEST-ONLY-NEVER-A-KEY");
+                } else db.save(s,{},"TEST-ONLY-NEVER-A-KEY");
             } else db.save(s);
         }
     }
@@ -133,6 +136,10 @@ void exercise(const fs::path& folder,const fs::path& tmp,bool enabled) {
         std::cout<<"Firmware hold -> VAD "<<passed<<" blocks -> mTLS -> mock ASR -> "
                  <<first.seconds_left<<" s on screen -> mock SSE -> "<<samples<<" samples, "
                  <<voiced<<" noncentral, blocked re-press; cover cancelled before submission\n";
+        auto tap=[&] {pressed=true;wait(70);pressed=false;wait(90);};
+        tap();pressed=true;wait(650);pressed=false;wait(150);
+        CHECK(!questions.pending() && calls()=="AT" &&
+              std::string_view(screen().text.data())=="当前场景未开启云端问答");
         app.menu(ID_OFFICE);
         until([&]{return screen().mode==fw::Mode::Office && node.capture().fps==1;},2500,"no office");
         const auto before=samples;
@@ -146,11 +153,24 @@ void exercise(const fs::path& folder,const fs::path& tmp,bool enabled) {
             count_in(log_text(dir),"speech.asr.ready")==2;},4000,"office action missing");
         wait(350);CHECK(samples==before && !speaker.active() && calls()=="ATA");
         std::cout<<"Firmware office press: recognition, timer and screen without loudspeaker OK\n";
+        save_file(tmp/L"scenario","unknown");
+        CHECK(say()==passed);
+        until([&]{return calls()=="ATAA" && std::string_view(screen().text.data()).starts_with("本地支持");},
+              4000,"ordinary hold did not stay local");
+        CHECK(!questions.pending());
+        tap();CHECK(say()==passed);
+        until([&]{return calls()=="ATAAA" && questions.pending();},4000,"explicit question not dispatched");
+        // Only an isolated loopback listener. Close before any HTTP payload, never trust a test CA.
+        questions.next().reset();
+        until([&]{return std::string_view(screen().text.data()).starts_with("云端暂不可用");},
+              9000,"question connection failure not displayed");
+        CHECK(!speaker.active() && !questions.pending());
+        std::cout<<"Ask: disabled scene, normal command, explicit action, loopback and failure fallback OK\n";
     }
     app.check_modules(false,true);
     app.menu(ID_EXIT);app.wait_exit();
     desktop::Store db(dir);
-    CHECK(db.speech_used(1)==(enabled?2u:0u) && db.speech_used(2)==(enabled?1u:0u));
+    CHECK(db.speech_used(1)==(enabled?2u:0u) && db.speech_used(2)==(enabled?3u:0u));
     CHECK(log_text(dir).find("controller.error")==std::string::npos);
 }
 }

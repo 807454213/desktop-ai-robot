@@ -10,7 +10,7 @@ import struct
 import zlib
 
 
-def make_images(profiles):
+def make_images(profiles, *, packed=False):
     profiles = list(profiles)
     if not 1 <= len(profiles) <= 2:
         raise ValueError("Use one or two profiles")
@@ -25,6 +25,11 @@ def make_images(profiles):
     with NVS(data, size, Page.VERSION2, encrypt=True, key_input=key.hex()) as db:
         db.write_namespace("network")
         for i, (ssid, password) in enumerate(profiles):
+            if packed:
+                # Same atomic record as shared/wifi_profile.hpp. No physical device access.
+                raw = bytes((i, len(ssid.encode()))) + ssid.encode() + password.encode("ascii")
+                db.write_entry("ap" + str(i), raw.hex(), "hex2bin")
+                continue
             db.write_entry("ssid" + str(i), ssid, "string")
             db.write_entry("pass" + str(i), password, "string")
     image = data.getvalue()

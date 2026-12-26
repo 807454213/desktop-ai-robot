@@ -5,7 +5,7 @@
 namespace device {
 enum class Mode : uint8_t { Home, Office, Meeting };
 enum class Mood : uint8_t { Sleeping, Quiet, Curious, Happy, Listening };
-enum class Key : uint8_t { None, Single, Double, Hold, Release };
+enum class Key : uint8_t { None, Single, Double, Hold, Ask, Release };
 class Button {
     bool raw_{}, down_{}, held_{}, pending_{};
     Ms since_{}, press_{}, released_{};

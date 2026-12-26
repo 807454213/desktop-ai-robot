@@ -12,6 +12,7 @@
 #include <fstream>
 #include <algorithm>
 
+#include "tick_wait.hpp"
 namespace pc=robot::wire;
 namespace fs=std::filesystem;
 using namespace device;
@@ -139,6 +140,7 @@ int wmain(int argc,wchar_t** argv) try {
     Ms last_sample=clock_ms();
     speaker.outputs_applied(false,false,last_sample);
     std::vector<uint8_t> codes;
+    TickWait pace;
     auto spin=[&] {
         const auto now=clock_ms();
         if (speaker.running()) {
@@ -148,8 +150,13 @@ int wmain(int argc,wchar_t** argv) try {
         last_sample=now;
         out=node.state.tick({now,4070,false,cover,pressed});
         speaker.outputs_applied(speaker.busy(now),speaker.amp(),now);
-        CHECK(peer->service()==Step::Continue);
-        Sleep(2);
+        if(peer->service()!=Step::Continue) {
+            std::cerr<<"Unexpected channel loss: generation="<<peer->generation()
+                     <<" active="<<peer->active()<<" mode="<<int(node.state.preferences().mode)
+                     <<" private="<<node.state.privacy()<<" now="<<now<<std::endl;
+            throw std::runtime_error("firmware link unexpectedly closed");
+        }
+        pace();
     };
     auto until=[&](auto pred,Ms timeout,const char* msg) {
         const Ms end=clock_ms()+timeout;
@@ -307,6 +314,7 @@ int wmain(int argc,wchar_t** argv) try {
     stream.reset();
     CHECK(screen().link==Link::None && !node.capture().generation);
     stream=listener.accept_one();
+    std::cout<<"Accepted reconnect at "<<clock_ms()<<std::endl;
     connect();
     until([&]{return peer->active() && peer->generation()!=first;},6500,"no fresh generation");
     host.menu(ID_HOME);

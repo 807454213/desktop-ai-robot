@@ -116,7 +116,7 @@ struct Usb {
                 return;
             }
         }
-        const auto state=peer->service();
+        const auto state=peer->service([](View data){return usb_ready() && save_wifi_profile(data);});
         if (state==Step::Continue) return;
         if (state==Step::SavePair && rt.node.screen_ok && high(pins::usb)) {
             Trust copy=rt.trust;

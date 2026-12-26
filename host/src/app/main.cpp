@@ -203,7 +203,17 @@ class Tray {
         case Notice::Wifi:status_=L"已连接 · Wi-Fi";break;
         case Notice::Usb:status_=L"已连接 · USB";break;
         case Notice::Privacy:status_=L"隐私保护已开启";break;
-        case Notice::Muted:toast=L"已切换至办公静音";break;
+        case Notice::WifiSaved:case Notice::WifiFailed: {
+            const auto msg=what==Notice::WifiSaved?
+                L"设备已保存网络。请重启机器人，单击机身按键查看状态页的 IPv4 地址，再填入控制台。":
+                L"未收到写入确认。请检查是否已配对、通过 USB 连接并使用支持配网的固件。";
+            if(auto edit=editor_window(hwnd_)) MessageBoxW(edit,msg,L"USB 配网",MB_OK|MB_ICONINFORMATION);
+            else toast=msg;
+            break;
+        }
+        case Notice::Muted:
+            if(auto edit=editor_window(hwnd_); edit && IsWindowEnabled(edit))sync_editor(edit);
+            toast=L"已切换至办公静音";break;
         case Notice::Failure:status_=L"后台服务异常";toast=L"请检查本机密钥和配置，退出后重试。";break;
         case Notice::PairCode: {
             wchar_t message[256]{};

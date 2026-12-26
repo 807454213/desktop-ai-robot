@@ -11,7 +11,7 @@ namespace fs=std::filesystem;
 #define ASSERT_TRUE(q) if(!(q))throw std::runtime_error(std::to_string(__LINE__)+": "+#q+" err "+std::to_string(GetLastError()))
 struct Probe {
     DWORD pid{};
-    HWND host{}, box{}, voice{}, cloud{}, alert{};
+    HWND host{}, box{}, voice{}, cloud{}, wifi{}, alert{};
     HANDLE hproc{};
     static BOOL CALLBACK windows(HWND w,LPARAM l) {
         auto self=(Probe*)l;
@@ -22,6 +22,7 @@ struct Probe {
         if(!wcscmp(name,L"RobotHost.M1.Window")) self->host=w;
         else if(!wcscmp(name,L"#32770") && GetDlgItem(w,IDC_TTS)) self->box=w;
         else if(!wcscmp(name,L"#32770") && GetDlgItem(w,IDC_VOICE_KEY)) self->voice=w;
+        else if(!wcscmp(name,L"#32770") && GetDlgItem(w,IDC_PASSPHRASE)) self->wifi=w;
         else if(!wcscmp(name,L"#32770") && GetDlgItem(w,IDC_API)) self->cloud=w;
         else if(!wcscmp(name,L"#32770") && IsWindowVisible(w)) self->alert=w;
         return true;
@@ -148,6 +149,19 @@ struct Probe {
         click(IDC_CONNECT);
         ASSERT_TRUE(show(IDC_COM) && show(IDC_PAIR) && show(IDC_PORT_LIST) && !show(IDC_TTS));
         capture(box,"connection.bmp");
+        ASSERT_TRUE(show(IDC_WIFI));
+        ASSERT_TRUE(PostMessageW(box,WM_COMMAND,IDC_WIFI,0));
+        for(int i=0;i<100 && !IsWindowVisible(wifi);++i) {
+            Sleep(40);EnumDesktopWindows(GetThreadDesktop(GetCurrentThreadId()),windows,(LPARAM)this);
+        }
+        ASSERT_TRUE(wifi && IsWindowVisible(wifi));
+        ASSERT_TRUE((GetWindowLongW(GetDlgItem(wifi,IDC_PASSPHRASE),GWL_STYLE)&ES_PASSWORD)!=0);
+        ASSERT_TRUE(SendDlgItemMessageW(wifi,IDC_SLOT,CB_GETCOUNT,0,0)==2);
+        ASSERT_TRUE(SendDlgItemMessageW(wifi,IDC_PASSPHRASE,WM_GETTEXTLENGTH,0,0)==0);
+        capture(wifi,"wifi.bmp");
+        ASSERT_TRUE(PostMessageW(wifi,WM_COMMAND,IDCANCEL,0));
+        for(int i=0;i<100 && IsWindow(wifi);++i)Sleep(30);
+        ASSERT_TRUE(!IsWindow(wifi));
         ASSERT_TRUE(PostMessageW(box,WM_COMMAND,IDC_PORT_LIST,0));
         auto in_menu=[&](){
             GUITHREADINFO info{sizeof(info)};

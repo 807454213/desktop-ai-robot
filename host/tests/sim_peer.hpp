@@ -28,6 +28,12 @@ public:
         port=ntohs(a.sin_port);
     }
     ~Listener(){closesocket(fd_);}
+    bool pending() const {
+        WSAPOLLFD p{fd_,POLLRDNORM,0};
+        auto n=WSAPoll(&p,1,0);
+        CHECK(n>=0);
+        return n!=0;
+    }
     std::unique_ptr<Stream> next() {
         WSAPOLLFD p{fd_,POLLRDNORM,0};
         CHECK(WSAPoll(&p,1,8000)>0);

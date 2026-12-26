@@ -2,6 +2,11 @@
 #define IDD_SETTINGS   101
 #define IDD_CLOUD      102
 #define IDD_SPEECH     103
+#define IDD_WIFI       104
+#define IDC_WIFI       180
+#define IDC_SSID       181
+#define IDC_PASSPHRASE 182
+#define IDC_SLOT       183
 #define IDC_SPEECH     140
 #define IDC_ASR_ON     141
 #define IDC_VOICE_ON   142

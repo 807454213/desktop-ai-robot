@@ -1,0 +1,13 @@
+8a09b928cd136cd39f8aeaae33f6211dcc998e064df16b79e6039564e31efe82  host/RobotHost.exe
+904d1dfe859704771e25df60f9993e962d04f6a58dfc85a25061a8a6444daed5  firmware/build/RobotDevice.bin
+0396ee292234bb2757f0e7e362903e6f574ed59d6d071f663d2123694d86384c  firmware/build/RobotDevice-0.2.1-R2-FirstBoard.zip
+cdf35bc19874dd0bb09b4ba6b9bf0331ab4eda7fe4e7c47d0ae35082f9354b73  procurement/R2-单台实装BOM.csv
+74b68123f1b49ef3524061b4ba5a69b7e006aff0f038f3b8446994c0e45fbe4f  pcb/生产/R2/P01R2-Gerber.zip
+8bcc301f855eb41316a570d74618b9cab461699cea6464c53487bd2f51dfe08e  pcb/生产/R2/P02R2-Gerber.zip
+6d3314a2a79da7dbf65cf1a18bf277add85f910321f13a61ac30f1c26f92f2f4  host/evidence/console-1.3.1/compact-device.png
+557d602d8aea417da2cdd6ef8e9bd663c24cc773fb4830b7bc63abd4e3b89f99  host/evidence/console-1.3.1/desktop.png
+0fb778ff68fec96de708fe8ccaed0d0f90224e70e3fa18c3943bf12aa154c511  host/evidence/console-1.3.1/device.png
+cb5e6df11fe6642b1efa223d8a8539ea75e9a2caa199b99dc4ff99bc5e3bb986  host/evidence/console-1.3.1/mobile.png
+b6735bca06b3f1583b1fb0e3dee1200cda221a57c050d99f6130ab64224c180e  host/evidence/console-1.3.1/native.png
+ffa5364e2b90d53b0dc74936a3df33bf638c51e8c3659f6af6d02510615c2168  host/evidence/console-1.3.1/wifi.png
+2d32ee8a4b4b32688faad9c53b391408c501f5a3e325b13020e0cd24c00d4c82  host/evidence/console-1.3.1/checks.log

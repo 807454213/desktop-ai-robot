@@ -30,6 +30,7 @@ bool checked(HWND d,int id) {return IsDlgButtonChecked(d,id)==BST_CHECKED;}
 void check(HWND d,int id,bool enabled) {CheckDlgButton(d,id,enabled?BST_CHECKED:BST_UNCHECKED);}
 struct Editor {
     HICON icon;
+    Controller& control;
     desktop::Store& store;
     desktop::Settings data;
     const std::wstring& status;
@@ -40,8 +41,8 @@ struct Editor {
         EnableWindow(GetDlgItem(w,ID_SPEAKER),data.mode==Mode::Home && data.tts && checked(w,IDC_TTS));
     }
     bool key_changed=false,forget=false;
-    Editor(HICON i,desktop::Store& db,const std::wstring& state)
-        :icon(i),store(db),data(db.settings()),status(state){}
+    Editor(HICON i,desktop::Store& db,Controller& controller,const std::wstring& state)
+        :icon(i),control(controller),store(db),data(db.settings()),status(state){}
     ~Editor(){wipe(key);wipe(voice_key);}
     bool has_key() const {return key_changed?!key.empty():store.has(data.scope(),"api");}
     bool has_voice_key() const {return voice_changed?!voice_key.empty():store.has(data.scope(),"speech.api");}
@@ -183,6 +184,11 @@ struct Editor {
         if(GetOpenFileNameW(&p)) SetDlgItemTextW(w,IDC_ICS,file);
     }
     bool commit(HWND w,int button) {
+        const auto live=store.settings();
+        if(live.mode!=data.mode || live.scope()!=data.scope()) {
+            info(w,L"场景已经切换，未保存旧设置。请取消并重新打开控制台。");
+            return false;
+        }
         data.com=int(GetDlgItemInt(w,IDC_COM,nullptr,FALSE));
         data.ip=narrow(get(w,IDC_IP));
         auto port=GetDlgItemInt(w,IDC_PORT,nullptr,FALSE);
@@ -240,6 +246,44 @@ INT_PTR CALLBACK speech_proc(HWND w,UINT msg,WPARAM wp,LPARAM lp) try {
     }
     return FALSE;
 } catch(...) {info(w,L"无法读取云端语音配置。");return TRUE;}
+INT_PTR CALLBACK wifi_proc(HWND w,UINT msg,WPARAM wp,LPARAM lp) try {
+    auto editor=self(w,msg,lp);
+    if(!editor)return FALSE;
+    if(msg==WM_INITDIALOG) {
+        for(auto label:{L"网络 1（优先）",L"网络 2（备用）"})
+            SendDlgItemMessageW(w,IDC_SLOT,CB_ADDSTRING,0,LPARAM(label));
+        SendDlgItemMessageW(w,IDC_SLOT,CB_SETCURSEL,0,0);
+        hint(w,IDC_SSID,L"最多 32 个 UTF-8 字节");
+        hint(w,IDC_PASSPHRASE,L"8–63 个可打印 ASCII 字符");
+        console::attach(w,IDD_WIFI,editor->data,editor->status);
+        return TRUE;
+    }
+    if(msg!=WM_COMMAND)return FALSE;
+    if(LOWORD(wp)==IDCANCEL) {
+        SetDlgItemTextW(w,IDC_PASSPHRASE,L""); EndDialog(w,IDCANCEL);return TRUE;
+    }
+    if(LOWORD(wp)!=IDOK)return FALSE;
+    const auto slot=SendDlgItemMessageW(w,IDC_SLOT,CB_GETCURSEL,0,0);
+    auto ssid=narrow(get(w,IDC_SSID));
+    auto secret=get(w,IDC_PASSPHRASE);
+    struct Scrub {
+        std::wstring& wide; std::string pass;
+        ~Scrub(){SecureZeroMemory(wide.data(),wide.size()*sizeof(wchar_t));wipe(pass);}
+    } scrub{secret,{}};
+    if(secret.size()>63 || std::any_of(secret.begin(),secret.end(),[](wchar_t c){return c<32 || c>126;})) {
+        info(w,L"密码须为 8–63 个可打印 ASCII 字符。");return TRUE;
+    }
+    scrub.pass.assign(secret.begin(),secret.end());
+    auto record=std::make_unique<provisioning::Profile>();
+    if(!record->assign(uint8_t(slot),ssid,scrub.pass)) {
+        info(w,L"网络名称须为 1–32 个 UTF-8 字节，密码须为 8–63 个可打印 ASCII 字符。");
+        return TRUE;
+    }
+    SetDlgItemTextW(w,IDC_PASSPHRASE,L"");
+    editor->control.provision(std::move(record));
+    EndDialog(w,IDOK);
+    return TRUE;
+} catch(...) {info(w,L"网络信息无效，未发送。");return TRUE;}
 INT_PTR CALLBACK settings_proc(HWND w,UINT msg,WPARAM wp,LPARAM lp) try {
     auto editor=self(w,msg,lp);
     if(!editor) return FALSE;
@@ -254,6 +298,9 @@ INT_PTR CALLBACK settings_proc(HWND w,UINT msg,WPARAM wp,LPARAM lp) try {
     case IDCANCEL:EndDialog(w,IDCANCEL);break;
     case ID_WEB:PostMessageW(GetParent(w),WM_COMMAND,ID_WEB,0);break;
     case IDC_BROWSE:editor->browse(w);break;
+    case IDC_WIFI:
+        DialogBoxParamW(GetModuleHandleW(nullptr),MAKEINTRESOURCEW(IDD_WIFI),w,wifi_proc,LPARAM(editor));
+        break;
     case ID_SPEAKER:
         if(IsWindowEnabled(GetDlgItem(w,ID_SPEAKER)))
             PostMessageW(GetParent(w),WM_COMMAND,ID_SPEAKER,0);
@@ -291,7 +338,7 @@ void sync_editor(HWND dialog) {
 }
 void settings_dialog(HWND parent,HICON icon,desktop::Store& db,Controller& control,const std::wstring& status) {
     for(;;) {
-        Editor edit(icon,db,status);
+        Editor edit(icon,db,control,status);
         auto result=DialogBoxParamW(GetModuleHandleW(nullptr),MAKEINTRESOURCEW(IDD_SETTINGS),parent,settings_proc,LPARAM(&edit));
         if(result==-1) throw std::runtime_error("settings dialog unavailable");
         if(result==IDCANCEL || result==0) return;

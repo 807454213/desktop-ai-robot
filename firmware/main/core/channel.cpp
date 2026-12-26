@@ -59,7 +59,7 @@ bool Channel::flush() {
     if (sent_==header_.size()+pending_.payload.size()) mail_.release(pending_);
     return true;
 }
-Step Channel::service() {
+Step Channel::service(bool (*save_wifi)(View)) {
     if (node_.shutting_down || (link_==Link::Cdc && node_.usb_trip.load())) return Step::Close;
     if (!protocol_) {
         if (now_()-start_>=heartbeat_ms) return Step::Close;
@@ -78,9 +78,16 @@ Step Channel::service() {
         const int n=tls_.read(buf);
         if (n<0) return Step::Close;
         if (!n) break;
-        std::lock_guard guard(node_.lock);
-        if (!protocol_->feed(node_.state,View(buf).first(n),now_())) return Step::Close;
-        if (protocol_->commit_pair()) return Step::SavePair;
+        {
+            std::lock_guard guard(node_.lock);
+            const bool ok=protocol_->feed(node_.state,View(buf).first(n),now_());
+            provisioning::wipe(std::span(buf).first(n));
+            if (!ok) return Step::Close;
+            if (protocol_->commit_pair()) return Step::SavePair;
+        }
+        // Flash writes may block. Keep them outside the actuator/state lock.
+        if (protocol_->wifi_pending() && (node_.usb_trip.load() || !active() ||
+            !protocol_->persist_wifi(save_wifi))) return Step::Close;
     }
     for (int i=0;i<4;++i) {
         if (!pending() && !queue()) return Step::Close;

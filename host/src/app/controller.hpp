@@ -1,15 +1,16 @@
 #pragma once
 #include "app/inference.hpp"
 #include <condition_variable>
+#include "../../../shared/wifi_profile.hpp"
 
 namespace robot {
 inline constexpr UINT wm_notice=WM_APP+27;
 enum class Notice : unsigned { Offline, Wifi, Usb, PairCode, Paired, PairFailed, Enrolled,
-                               EnrollFailed, Privacy, Muted, Failure, Degraded, SpeakerUnavailable, CloudSpeech, ModelError };
-enum class Action : unsigned { Reload, Lock, Unlock, Suspend, Wake, Pair, Approve, CancelPair, Enroll, TestSpeaker, Stop, Quit };
+                               EnrollFailed, Privacy, Muted, Failure, Degraded, SpeakerUnavailable, CloudSpeech, ModelError, WifiSaved, WifiFailed };
+enum class Action : unsigned { Reload, Lock, Unlock, Suspend, Wake, Pair, Approve, CancelPair, Enroll, TestSpeaker, WifiSetup, Stop, Quit };
 
 class Controller {
-    struct Entry {Action action; unsigned value;};
+    struct Entry {Action action; unsigned value; std::unique_ptr<provisioning::Profile> profile{};};
     HWND hwnd_;
     desktop::Store& store_;
     vision::Runtime& ort_;
@@ -24,5 +25,6 @@ public:
     ~Controller();
     Controller(const Controller&)=delete;
     void post(Action action,unsigned value=0);
+    void provision(std::unique_ptr<provisioning::Profile>);
 };
 }

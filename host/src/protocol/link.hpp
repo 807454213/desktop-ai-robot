@@ -10,6 +10,7 @@ struct Observer {
     virtual void frame(Frame&& f)=0;
     virtual void challenge(unsigned short_code)=0;
     virtual void pairing_finished(std::optional<Fingerprint> pin)=0;
+    virtual void wifi_saved(bool) {}
     virtual ~Observer()=default;
 };
 class Link {
@@ -34,6 +35,7 @@ public:
     void configure(Endpoint,Bytes pin);
     void close();
     void poll(Ms now);
+    bool provision(const provisioning::Profile& profile);
     bool pair(Ms now);
     void approve(unsigned short_code);
     void cancel_pair();

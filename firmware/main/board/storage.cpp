@@ -113,9 +113,27 @@ bool persist_prefs(const UserPrefs& p) {
     put16(buf.data(),p.alarm);
     return db.set("prefs",buf);
 }
+bool save_wifi_profile(View data) {
+    if(!provisioning::valid(data)) return false;
+    Store s("network");
+    return s.set(data[0]?"ap1":"ap0",data);
+}
 bool wifi_profile(int index,AccessPoint& ap) {
     Store s("network",NVS_READONLY);
     if (!s.h || index<0 || index>1) return false;
+    provisioning::Profile entry;
+    const auto result=s.get(index?"ap1":"ap0",entry.raw,entry.size);
+    if(result==ESP_OK) {
+        if(!provisioning::valid(entry.bytes()) || entry.raw[0]!=index) return false;
+        ap={};
+        const auto n=entry.raw[1];
+        std::memcpy(ap.ssid,entry.raw.data()+2,n);
+        std::memcpy(ap.password,entry.raw.data()+2+n,entry.size-2-n);
+        return true;
+    }
+    // Profiles provisioned on blank devices before the USB setup feature.
+    if(result!=ESP_ERR_NVS_NOT_FOUND) return false;
+    ap={};
     size_t a=sizeof(ap.ssid),b=sizeof(ap.password);
     return nvs_get_str(s.h,index?"ssid1":"ssid0",ap.ssid,&a)==ESP_OK && a>1 &&
            nvs_get_str(s.h,index?"pass1":"pass0",ap.password,&b)==ESP_OK && b>=9 && b<=64;

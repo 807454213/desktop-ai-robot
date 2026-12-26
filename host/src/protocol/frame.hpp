@@ -3,6 +3,7 @@
 #include <array>
 #include <functional>
 #include <span>
+#include "../../../shared/wifi_profile.hpp"
 #include <string_view>
 #include <vector>
 #include <stdexcept>
@@ -15,7 +16,7 @@ inline constexpr size_t header_size = 24, jpeg_max = 128*1024, pcm_size = 640;
 inline constexpr uint16_t magic = 0x4252; // "RB" on the wire
 inline constexpr uint8_t version = 1;
 inline constexpr Ms lease_ms = 300, heartbeat_timeout = 3000;
-enum class Type : uint8_t { Hello=1, Caps, Time, State, Set, Event, Ack, Ping, Jpeg, Pcm, Error, Play, Playback };
+enum class Type : uint8_t { Hello=1, Caps, Time, State, Set, Event, Ack, Ping, Jpeg, Pcm, Error, Play, Playback, Wifi };
 // Type 12 = LE16 stream, LE16 index|last, 320 LE16 mono samples at 16 kHz.
 // Type 13 = LE16 stream, LE16 blocks consumed (or one terminal result).
 constexpr uint16_t play_last=0x8000, play_cancel=0xffff, play_done=0xffff, play_failed=0xfffe;
@@ -24,7 +25,7 @@ enum class Op : uint8_t {
     Stop=1, Policy, Track, Status, Text, Timer, Alarm, Identity, Emotion, Schedule
 };
 enum class Event : uint8_t { Talk=1, End, Stop, PrivacyOn, PrivacyOff, Confirm, Status, Home, Ask };
-enum StateBit : uint8_t { Privacy=1, LowPower=2, StatusPage=4, UsbValid=8, Running=16, HasSpeaker=32, SoundBusy=64 };
+enum StateBit : uint8_t { Privacy=1, LowPower=2, StatusPage=4, UsbValid=8, Running=16, HasSpeaker=32, SoundBusy=64, WifiSetup=128 };
 struct Error : std::runtime_error { using std::runtime_error::runtime_error; };
 
 uint16_t le16(View b, size_t at);

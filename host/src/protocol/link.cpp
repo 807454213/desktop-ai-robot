@@ -9,6 +9,8 @@ struct Link::Channel {
     Session session;
     Decoder decoder;
     Frame caps{};
+    uint32_t wifi_seq{};
+    Ms wifi_deadline{};
     Ms started{},valid_since{},last_rx{},last_ping{};
     bool hello{},ready{},user_ok{},device_ok{},pairing{};
     Channel(std::unique_ptr<Stream> io,Identity& id,View pin,bool pair,Ms now,uint32_t gen)
@@ -17,6 +19,7 @@ struct Link::Channel {
         tls.send(encode(session.make(type,now_ms(),std::move(data))));
     }
     void service(Observer& observer,bool active,Ms now) {
+        if(wifi_seq && now>=wifi_deadline) throw Error("Wi-Fi save timeout");
         if(now>=last_rx && now-last_rx>=heartbeat_timeout) throw Error("heartbeat lost");
         if(!hello) {
             if(!tls.handshake()) return;
@@ -34,7 +37,14 @@ struct Link::Channel {
                 if(!session.accept(f)) return;
                 last_rx=now_ms();
                 if(f.type==Type::Ping) { send(Type::Ack,ack(f.seq)); return; }
-                if(f.type==Type::Ack) return;
+                if(f.type==Type::Ack) {
+                    if(active && wifi_seq && le32(f.data,0)==wifi_seq) {
+                        wifi_seq=0;
+                        observer.wifi_saved(true);
+                    }
+                    return;
+                }
+                if(f.type==Type::Wifi) throw Error("unexpected Wi-Fi profile");
                 if(f.type==Type::Play) throw Error("wrong playback direction");
                 if(f.type==Type::Error) throw Error("peer error");
                 if(!ready) {
@@ -77,13 +87,34 @@ void Link::configure(Endpoint ep,Bytes pin) {
     close(); ep_=std::move(ep);pinned_=std::move(pin);
 }
 void Link::send(Type type,Bytes data) {
+    if(type==Type::Wifi) throw Error("use paired USB setup");
     if(active_) active_->send(type,std::move(data));
+}
+bool Link::provision(const provisioning::Profile& profile) {
+    if(!active_ || active_->tls.kind()!=Kind::Cdc || active_->wifi_seq ||
+       !(active_->caps.data[0]&WifiSetup) || !provisioning::valid(profile.bytes()))return false;
+    const auto now=now_ms();
+    auto frame=active_->session.make(Type::Wifi,now);
+    Bytes encoded;
+    struct Scrub {
+        Bytes& a; Bytes& b;
+        ~Scrub(){provisioning::wipe(a); provisioning::wipe(b);}
+    } scrub{frame.data,encoded};
+    frame.data.assign(profile.bytes().begin(),profile.bytes().end());
+    encoded=encode(frame);
+    active_->tls.send(encoded);
+    active_->wifi_seq=frame.seq;
+    active_->wifi_deadline=now+5000;
+    return true;
 }
 void Link::stop() noexcept {
     try {set({uint8_t(Op::Stop)});} catch(...) {}
 }
 void Link::drop() {
-    if(active_) {stop();active_.reset();observer_.closed();}
+    if(active_) {
+        if(active_->wifi_seq) observer_.wifi_saved(false);
+        stop();active_.reset();observer_.closed();
+    }
 }
 void Link::close() {
     drop(); net_.reset(); usb_.reset(); pair_until_=retry_usb_=retry_tcp_=0;
