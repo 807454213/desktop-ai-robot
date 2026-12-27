@@ -199,9 +199,11 @@ struct Probe {
         for(int i=0;i<100 && IsWindow(cloud);++i)Sleep(30);
         ASSERT_TRUE(!IsWindow(cloud));
     }
-    void web(const fs::path& test) {
+    void web(const fs::path& test,const wchar_t* app,STARTUPINFOW& si) {
         open(false);
         ASSERT_TRUE(IsWindowVisible(GetDlgItem(box,ID_WEB)));
+        ASSERT_TRUE(SendMessageW(box,WM_GETICON,ICON_SMALL,0)!=0);
+        ASSERT_TRUE(SendMessageW(box,WM_GETICON,ICON_BIG,0)!=0);
         capture(box,"native.bmp");
         SendDlgItemMessageW(box,ID_WEB,BM_CLICK,0,0);
         auto file=test/L"fixture.url";
@@ -212,6 +214,15 @@ struct Probe {
         std::cout<<url<<std::endl;
         for(std::string op;std::getline(std::cin,op);) {
             if(op=="exit")break;
+            if(op=="notify"||op=="codex"||op=="progress"){
+                PROCESS_INFORMATION child{};
+                std::wstring line=std::wstring(L"\"")+app+L"\""+
+                    (op=="progress"?L" --task build 42":op=="notify"?L" --event waiting":LR"( --codex "{\"type\":\"agent-turn-complete\",\"last-assistant-message\":\"QA_PRIVATE\"}")");
+                ASSERT_TRUE(CreateProcessW(app,line.data(),nullptr,nullptr,false,0,nullptr,test.c_str(),&si,&child));
+                ASSERT_TRUE(WaitForSingleObject(child.hProcess,4000)==WAIT_OBJECT_0);
+                DWORD code{};ASSERT_TRUE(GetExitCodeProcess(child.hProcess,&code)&&code==0);
+                CloseHandle(child.hThread);CloseHandle(child.hProcess);
+            }
             if(op=="office")ASSERT_TRUE(!IsWindowEnabled(GetDlgItem(box,IDC_TTS)));
             if(op=="enabled")ASSERT_TRUE(SendDlgItemMessageW(box,IDC_TTS,BM_GETCHECK,0,0)==BST_CHECKED);
             if(op=="dirty")toggle();
@@ -238,7 +249,7 @@ struct Probe {
         std::wstring line=std::wstring(L"\"")+app+L"\"";
         ASSERT_TRUE(CreateProcessW(app,line.data(),nullptr,nullptr,false,0,nullptr,test.c_str(),&si,&pi));
         pid=pi.dwProcessId;hproc=pi.hProcess;CloseHandle(pi.hThread);
-        if(browser){sync(false);web(test);return;}
+        if(browser){sync(false);web(test,app,si);return;}
         if(standalone) {
             sync(true);closebox(IDCANCEL);
             PROCESS_INFORMATION duplicate{};

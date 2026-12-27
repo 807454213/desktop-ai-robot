@@ -149,3 +149,27 @@ with tempfile.TemporaryDirectory(prefix="s3-", dir=build) as temp:
     flash[0x7d0000:] = profiles
     (directory / "flash.bin").write_bytes(flash)
     run(directory, "wifi-usb", expected)
+
+
+    # Reuse only the locked release binary in both virtual slots. Interrupt the second
+    # slot before the health check succeeds. A new boot must retire it and start A.
+    if '--rollback' in sys.argv:
+        import struct
+        flags = json.loads((build/'config/sdkconfig.json').read_text(encoding='utf-8'))
+        if not flags['BOOTLOADER_APP_ROLLBACK_ENABLE']:
+            raise RuntimeError('OTA rollback disabled')
+        app = (build/'RobotDevice.bin').read_bytes()
+        assert flash[0x10000:0x10000+len(app)] == app and len(app)<0x300000
+        flash[0x310000:0x310000+len(app)] = app
+        for address,seq,state in ((0xd000,1,2),(0xe000,2,0)):
+            crc = zlib.crc32(struct.pack('<I',seq),0xffffffff)
+            struct.pack_into('<I20sII',flash,address,seq,b'\xff'*20,state,crc)
+        backing = directory/'flash.bin'
+        backing.write_bytes(flash)
+        for label,state in [('trial',1),('fallback',4)]:
+            run(directory,label)
+            image=backing.read_bytes()
+            observed=[struct.unpack_from('<I',image,off+24)[0] for off in (0xd000,0xe000)]
+            if observed != [2,state]:
+                raise RuntimeError(f'Unexpected OTA journal after {label}: {observed}')
+        print('Virtual OTA interrupt: A valid, B new -> pending verify -> aborted, A booted locked')

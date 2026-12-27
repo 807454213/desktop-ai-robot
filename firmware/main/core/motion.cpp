@@ -18,12 +18,12 @@ void Motion::Axis::retarget(int value) {
     // max d/dx(3x²-2x³) = 1.5. At most 6 centidegrees/ms on either axis.
     duration=unsigned((std::abs(goal-origin)+3)/4);
 }
-void Motion::Axis::advance(unsigned dt) {
+void Motion::Axis::advance(unsigned dt,int budget) {
     if (!moving() || !dt) return;
     elapsed=std::min(elapsed+dt,duration);
     const int64_t t=elapsed, d=duration;
     const int next=origin+int(int64_t(goal-origin)*t*t*(3*d-2*t)/(d*d*d));
-    const int limit=6*int(dt);
+    const int limit=std::min(6*int(dt),budget);
     position+=std::clamp(next-position,-limit,limit);
 }
 int Motion::Axis::pulse(int neutral, int sign) const {
@@ -102,14 +102,19 @@ Drive Motion::tick(uint32_t gen, Ms now) {
         phase_at_=now;
         dt=0;
     }
-    pan_.advance(dt);
+    // Bound the sum of commanded angular steps. Give yaw priority during
+    // startup, then reserve a share for tilt while both axes are tracking.
+    const int before=pan_.position;
+    const int total=6*int(dt);
+    const bool share=stage_==Phase::Both && tilt_.moving();
+    pan_.advance(dt,share ? total-int(dt) : total);
     const int x=pan_.pulse(cal_.pan_neutral,cal_.pan_sign);
     if (stage_==Phase::Pan) {
         if (now-phase_at_<100) return {true,x,0};
         stage_=Phase::Both;
         dt=0;
     }
-    tilt_.advance(dt);
+    tilt_.advance(dt,total-std::abs(pan_.position-before));
     if (pan_.moving() || tilt_.moving()) still_=false;
     else if (!still_) { still_=true; still_at_=now; }
     else if (now-still_at_>=300) { stop(); return {}; }

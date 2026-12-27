@@ -3,7 +3,7 @@ set(IDF_TARGET esp32s3 CACHE STRING "ESP32-S3-WROOM-1-N8R2")
 if(NOT IDF_TARGET STREQUAL "esp32s3")
     message(FATAL_ERROR "The frozen pin map is for ESP32-S3 only")
 endif()
-set(PROJECT_VER "0.2.1")
+set(PROJECT_VER "0.2.3")
 # The local build can use a hash-verified component cache without contacting the registry.
 if(EXISTS "${CMAKE_CURRENT_SOURCE_DIR}/.tools/components/esp32-camera/CMakeLists.txt")
     set(ENV{IDF_COMPONENT_MANAGER} 0)

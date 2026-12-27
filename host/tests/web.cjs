@@ -47,7 +47,7 @@ async function run(){
     const page=await browser.newPage({viewport:{width:1440,height:940},reducedMotion:'reduce'});
     page.setDefaultTimeout(6000);
     const errors=[];
-    page.on('pageerror',e=>errors.push(e.message));
+    page.on('pageerror',e=>{console.error(e.message);errors.push(e.message)});
     const shot=async name=>{
       assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
       await page.screenshot({path:path.join(cwd,name+'.png'),fullPage:true});
@@ -59,7 +59,111 @@ async function run(){
     await page.goto(url);
     await page.waitForSelector('#service.live');
     assert(!page.url().includes('#'));
+    const mark=page.locator('.brand img.logo');
+    assert.equal(await mark.getAttribute('src'),'/robot-mark.png');
+    assert.equal(await page.getAttribute('link[rel="icon"]','href'),'/robot-mark.png');
+    assert.equal(await mark.evaluate(async el=>{await el.decode();return el.naturalWidth;}),96);
+    const embedded=await fetch(origin+'/robot-mark.png');
+    assert.equal(embedded.headers.get('content-type'),'image/png');
+    assert.deepEqual(Buffer.from(await embedded.arrayBuffer()),fs.readFileSync(path.join(__dirname,'../src/web/robot-mark.png')));
+    console.log('PASS embedded RobotHost icon, native large and small handles, web logo and favicon');
     await shot('desktop');
+    const desk=async (p,opts={})=>fetch(origin+'/api/desk',{method:'POST',headers:{...auth,Origin:origin,'Content-Type':'application/json',...opts},body:JSON.stringify(p)});
+    assert.equal((await desk({op:'read'},{Origin:'https://other.invalid'})).status,403);
+    assert.equal((await desk({op:'read'},{'X-Robot-Session':'none'})).status,403);
+    const initial=await (await desk({op:'read'})).json();
+    assert(!initial.config.bridge&&!initial.config.multi&&!initial.config.memory&&!initial.config.voice);
+    const post=(op,a={})=>desk({op,rev:initial.rev,epoch:initial.epoch,...a});
+    assert.equal((await post('mic')).status,412);
+    assert.equal((await post('ask',{prompt:'no',jpeg:''})).status,412);
+    assert.equal((await post('settings',{config:{rules:[{}]}})).status,400);
+    assert.equal((await post('focus',{minutes:999})).status,400);
+    const tab=async name=>{
+      await page.click('[data-tab="'+name+'"]');
+      if(name!=='home')await page.waitForSelector('#'+name+':visible');
+    };
+    await tab('lab');await page.waitForFunction(()=>document.querySelector('#procCPU').textContent.includes('%'));
+    await shot('lab-desktop');
+    if(process.argv.includes('--dark')){
+      await page.emulateMedia({colorScheme:'dark'});await shot('lab-dark');
+      await tab('home');await shot('home-dark');await tab('lab');await page.emulateMedia({colorScheme:'light'});
+    }
+    if(process.argv.includes('--assembly')){
+      const kit=await Promise.all([page.waitForEvent('popup'),page.click('.kitLink')]).then(v=>v[0]);
+      assert.equal(kit.url(),origin+'/assembly.html');
+      await kit.waitForSelector('#map');
+      assert.equal(await kit.evaluate(()=>window.boards.flatMap(b=>b.items).filter(a=>a.fit).length),140);
+      await kit.click('[data-page=model]');
+      await kit.waitForFunction(()=>!!window.drawModel);
+      await kit.close();
+      console.log('PASS embedded assembly resources over localhost, lazy geometry');
+    }
+    await page.locator('#yaw').press('ArrowRight');
+    assert.equal(await page.textContent('#yawVal'),'1°');
+    await page.selectOption('#pattern','grid');
+    assert.equal(await page.getAttribute('#display','data-pattern'),'grid');
+    await page.click('#calibration summary');
+    assert.equal(await page.textContent('#pulse'),'1506 μs / 1500 μs');
+    await page.fill('#panCenter','1300');assert(await page.isDisabled('#saveCal'));
+    await page.fill('#panCenter','1500');await page.click('#calibration summary');
+    await page.click('#center');
+    const downloadLog=page.waitForEvent('download');await page.click('#exportLog');
+    const diag=JSON.parse(fs.readFileSync(await (await downloadLog).path(),'utf8'));
+    assert.equal(diag.health.disconnects,0);assert.equal(diag.health.min_mV,0);
+    assert(Array.isArray(diag.logs)&&!diag.online&&!diag.run_mV&&!JSON.stringify(diag).includes('PRIVATE'));
+    await page.locator('#steps select').first().selectOption('2');
+    await page.locator('#steps input').first().fill('QA');
+    await page.click('#saveSteps');await page.waitForFunction(()=>document.getElementById('toast').textContent.includes('保存本'));
+    await page.locator('#steps select').first().selectOption('0');
+    await page.locator('#steps input').first().fill('');
+    await page.click('#saveSteps');
+    await page.setViewportSize({width:390,height:844});await page.waitForSelector('#toast',{state:'hidden'});await shot('lab-mobile');
+    await tab('automation');await page.check('#bridge');await page.selectOption('#trigger','1');
+    await page.fill('#custom','编译已完成');await page.click('#saveRule');
+    await page.waitForFunction(()=>document.querySelector('#saved').textContent==='当前场景');
+    assert.equal((await post('clear')).status,409);
+    await check('codex');await tab('activity');
+    await page.waitForSelector('#events>div');assert.match(await page.textContent('#events'),/编译已完成/);
+    assert(!await page.textContent('#events').then(x=>x.includes('QA_PRIVATE')));
+    await check('progress');
+    await page.waitForFunction(()=>document.getElementById('taskList').textContent.includes('build · 42%'));
+    await page.click('#taskList button');
+    await page.waitForFunction(()=>!document.querySelector('#taskList>div'));
+    await check('notify');
+    await page.waitForFunction(()=>document.getElementById('events').textContent.includes('等待确认'));
+    const target=spawn(process.execPath,['-e','setTimeout(()=>process.exit(7),1800)'],{windowsHide:true});
+    await page.fill('#pid',String(target.pid));await page.click('#watchProcess');
+    await page.waitForFunction(()=>document.getElementById('watchProcess').textContent.includes('取消'));
+    const other=spawn(process.execPath,['-e','setTimeout(()=>process.exit(7),1700)'],{windowsHide:true});
+    await page.fill('#pid',String(other.pid));await page.fill('#watchLabel','并行任务');await page.click('#addWatch');
+    await page.waitForFunction(()=>document.querySelectorAll('#taskList>div').length===2);
+    await page.waitForFunction(()=>document.getElementById('events').textContent.includes('任务失败'),null,{timeout:14000});
+    await page.waitForFunction(()=>document.getElementById('events').textContent.includes('并行任务')&&!document.querySelector('#taskList>div'),null,{timeout:14000});
+    await page.click('#startFocus');await page.waitForFunction(()=>document.querySelector('#startFocus').textContent.includes('结束'));
+    await page.click('#startFocus');
+    await page.setViewportSize({width:1440,height:980});await shot('activity-desktop');
+    await page.setViewportSize({width:320,height:700});await shot('activity-small');await tab('assist');await shot('assist-small');
+    assert(await page.isDisabled('#share'));assert(await page.isDisabled('#sendQuestion'));
+    await page.setViewportSize({width:1440,height:1000});await tab('automation');await shot('automation');
+    const waitDownload=page.waitForEvent('download');await page.click('#backup');
+    const backup=await waitDownload;const savedPath=await backup.path();
+    const config=JSON.parse(fs.readFileSync(savedPath,'utf8'));
+    assert(config.config.bridge && config.config.rules[1].text==='编译已完成');
+    assert(!Object.keys(config.config).some(k=>/password|token|credential|private|endpoint/.test(k)));
+    await page.setInputFiles('#configFile',savedPath);
+    await page.waitForFunction(()=>document.querySelector('#saved').textContent==='导入待确认');
+    await page.click('#saveConfig');await page.waitForFunction(()=>document.querySelector('#saved').textContent==='当前场景');
+    await page.reload();await page.waitForSelector('#service.live');await tab('automation');
+    assert(await page.isChecked('#bridge'));await page.selectOption('#trigger','1');
+    assert.equal(await page.inputValue('#custom'),'编译已完成');
+    await tab('home');await mode('office');await tab('automation');
+    assert(!await page.isChecked('#bridge'));await tab('home');await mode('meeting');
+    await page.click('[data-tab="lab"]');
+    await page.waitForSelector('#workPause:visible');
+    assert((await (await desk({op:'read'})).json()).blocked);
+    await tab('home');await mode('home');
+    await page.setViewportSize({width:1440,height:940});
+    console.log('PASS workbench, session protection, offline diagnostics, simulation, checks, rules, privacy, alerts and focus');
     await page.click('#details');
     await shot('device');
     await page.click('[data-api="connect"]');await page.waitForTimeout(300);await check('device');
@@ -75,6 +179,7 @@ async function run(){
     await page.setViewportSize({width:390,height:844});
     await shot('mobile');
     await page.setViewportSize({width:320,height:640});await shot('small');
+    if(process.argv.includes('--measure'))await require('./desk_load.cjs')(page,tab,bin);
     await check('dirty');
     await page.waitForSelector('#banner:not([hidden])');
     assert(await page.isDisabled('[data-api="meeting"]'));
@@ -93,4 +198,4 @@ async function run(){
 (async()=>{
   try {await run();}
   finally{fixture.stdin.end('exit\n');assert.equal(await done,0);}
-})().catch(e=>{console.error(e.message.replace(/#[0-9a-f]{64}/g,'#hidden'));process.exitCode=1;});
+})().catch(e=>{console.error(e.stack.replace(/#[0-9a-f]{64}/g,'#hidden'));process.exitCode=1;});

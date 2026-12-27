@@ -15,8 +15,10 @@ namespace robot::console {
 namespace {
 using namespace Gdiplus;
 using Ink=DWORD;
-constexpr Ink paper=0xffffff, bg=0xf5f7f8, ink=0x142b34, muted=0x556c76,
-    line=0xdfe6e8, accent=0x087e74, mint=0xe1f5ef, quiet=0x87979f, pale=0xf0f4f5;
+constexpr Ink paper=0xffffff, bg=0xf4f7fc, ink=0x122849, muted=0x506581,
+    line=0xdce5f2, quiet=0x7387a1, pale=0xeef3f9,
+    accent=0x215ed6, accentHot=0x194ebd, accentDown=0x173f96,
+    tint=0xe8f1ff, sky=0xa4dcff, bannerTint=0xe2efff;
 Color color(Ink v) {return Color(0xff000000|v);}
 struct Box { float x,y,w,h; };
 int px(float x) {return int(std::lround(x));}
@@ -65,12 +67,6 @@ struct Canvas {
         Pen p(color(c),t);p.SetLineCap(LineCapRound,LineCapRound,DashCapRound);
         g.DrawLine(&p,x,y,u,v);
     }
-    void logo(float x,float y) {
-        fill({x,y,38,38},ink,12);
-        fill({x+8,y+11,22,16},0xb5f7df,6);
-        fill({x+13,y+16,3,6},ink,2);fill({x+22,y+16,3,6},ink,2);
-        dot(x+19,y+8,1.6f,0xb5f7df);
-    }
     void icon(int id,float x,float y,Ink c) {
         auto state=g.Save();g.TranslateTransform(x,y);
         Pen p(color(c),1.65f);p.SetLineCap(LineCapRound,LineCapRound,DashCapRound);
@@ -118,7 +114,7 @@ struct Canvas {
         g.Restore(state);
     }
     void badge(int id,float x,float y) {
-        fill({x,y,40,40},mint,12);icon(id,x+10,y+10,accent);
+        fill({x,y,40,40},tint,12);icon(id,x+10,y+10,accent);
     }
 };
 
@@ -126,24 +122,39 @@ struct Canvas {
 
 struct Artwork {
     ULONG_PTR token{};
-    IStream* stream{};
-    std::unique_ptr<Bitmap> robot;
+    IStream *stream{},*markStream{};
+    std::unique_ptr<Bitmap> robot,mark;
+    static std::unique_ptr<Bitmap> image(int id,IStream*& source) {
+        auto module=GetModuleHandleW(nullptr);
+        auto res=FindResourceW(module,MAKEINTRESOURCEW(id),RT_RCDATA);
+        if(!res)return {};
+        auto bytes=static_cast<const BYTE*>(LockResource(LoadResource(module,res)));
+        if(!bytes)return {};
+        source=SHCreateMemStream(bytes,SizeofResource(module,res));
+        if(!source)return {};
+        std::unique_ptr<Bitmap> bitmap(Bitmap::FromStream(source));
+        if(!bitmap || bitmap->GetLastStatus()!=Ok)return {};
+        return bitmap;
+    }
     explicit Artwork(bool load) {
         GdiplusStartupInput input;
         if(GdiplusStartup(&token,&input,nullptr)!=Ok)throw std::runtime_error("GDI+");
         if(!load)return;
-        auto module=GetModuleHandleW(nullptr);
-        auto res=FindResourceW(module,MAKEINTRESOURCEW(IDR_ROBOT),RT_RCDATA);
-        if(!res)return;
-        auto bytes=static_cast<const BYTE*>(LockResource(LoadResource(module,res)));
-        if(bytes)stream=SHCreateMemStream(bytes,SizeofResource(module,res));
-        if(stream)robot.reset(Bitmap::FromStream(stream));
-        if(!robot || robot->GetLastStatus()!=Ok){robot.reset();return;}
+        robot=image(IDR_ROBOT,stream);
+        mark=image(IDR_MARK,markStream);
     }
     ~Artwork() {
-        robot.reset();
+        mark.reset();robot.reset();
+        if(markStream)markStream->Release();
         if(stream)stream->Release();
         GdiplusShutdown(token);
+    }
+    void logo(Canvas& c,float x,float y) {
+        if(!mark)return;
+        auto state=c.g.Save();
+        c.g.SetInterpolationMode(InterpolationModeHighQualityBicubic);
+        c.g.DrawImage(mark.get(),x,y,44.f,44.f);
+        c.g.Restore(state);
     }
     void banner(Canvas& c,Box b) {
         auto& g=c.g;
@@ -164,8 +175,8 @@ struct Artwork {
                 RectF dest(xx[i]-.6f,yy[j]-.6f,xx[i+1]-xx[i]+1.2f,yy[j+1]-yy[j]+1.2f);
                 g.DrawImage(robot.get(),dest,sx[i],sy[j],sx[i+1]-sx[i],sy[j+1]-sy[j],UnitPixel,&wrap);
             }
-        } else c.fill(b,mint);
-        LinearGradientBrush mist(PointF(b.x-2,0),PointF(b.x+b.w+2,0),color(0xe1f5ef),Color(0,225,245,239));
+        } else c.fill(b,tint);
+        LinearGradientBrush mist(PointF(b.x-2,0),PointF(b.x+b.w+2,0),color(bannerTint),Color(bannerTint));
         float amount[]={0,.07f,.43f,1,1}, pos[]={0,.26f,.43f,.60f,1};
         mist.SetBlend(amount,pos,5);
         g.FillPath(&mist,&path);

@@ -147,7 +147,9 @@ void Transcriber::unload() {
     impl_->api.reset();
 }
 void Transcriber::transcription_finished(Millis now) { if(loaded() && !streaming()) impl_->last=now; }
+Millis Transcriber::expires_at() const {return !streaming() && loaded()?impl_->last+30000:0;}
 void Transcriber::expire(Millis now) {
-    if(!streaming() && loaded() && now-impl_->last>=30000) unload();
+    auto due=expires_at();
+    if(due && now>=due) unload();
 }
 }

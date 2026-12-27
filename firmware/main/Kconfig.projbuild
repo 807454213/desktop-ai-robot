@@ -5,7 +5,7 @@ menu "RobotDevice / board release gates"
         default 0
     config ROBOT_START_MA
         int "Peak load in mA, no lower than the design scenario"
-        range 2540 10000
+        range 2540 2700
         default 2540
     config ROBOT_SETTLE_MS
         int "Measured 5 V startup time including margin in ms (0 locks motion)"
@@ -31,6 +31,19 @@ menu "RobotDevice / board release gates"
         default 0
     config ROBOT_CAM_COMPATIBLE
         bool "Enable OV2640 after verifying pinout, supply rails and SCCB levels"
+        default n
+    config ROBOT_CAM_MIRROR
+        bool "Mirror verified camera horizontally"
+        default n
+    config ROBOT_CAM_FLIP
+        bool "Flip verified camera vertically"
+        default n
+    config ROBOT_CAM_EV
+        int "Auto exposure compensation for verified OV2640"
+        range -2 2
+        default 0
+    config ROBOT_LEVEL_MIC
+        bool "Bounded speech gain after microphone calibration"
         default n
     config ROBOT_UTC_MINUTES
         int "Local UTC offset in minutes"

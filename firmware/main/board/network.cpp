@@ -3,6 +3,7 @@
 #include "core/channel.hpp"
 #include "esp_event.h"
 #include "esp_netif.h"
+#include "esp_ota_ops.h"
 #include "esp_wifi.h"
 #include "lwip/sockets.h"
 #include "lwip/tcp.h"
@@ -66,6 +67,36 @@ int usb_write(void*,const uint8_t* b,size_t n) {
     return wrote;
 }
 
+// Only called by the authenticated CDC owner. Never write the running slot,
+// bootloader, assets, credential store, or partition table.
+struct AppUpdate {
+    esp_ota_handle_t handle{};
+    const esp_partition_t* target{};
+    bool armed{};
+    void abort(){
+        if(handle)esp_ota_abort(handle);
+        handle=0;target=nullptr;
+    }
+    bool write(View b){
+        if(!usb_ready()||rt.node.usb_trip.load()||rt.lockout||armed)return false;
+        if(b[0]==upgrade::start){
+            abort();
+            target=esp_ota_get_next_update_partition(nullptr);
+            if(!target || target==esp_ota_get_running_partition() || target->size<upgrade::get(b) ||
+               esp_ota_begin(target,OTA_WITH_SEQUENTIAL_WRITES,&handle)!=ESP_OK)return false;
+        }
+        if(!handle||!target)return false;
+        if(b[0]!=upgrade::commit)return esp_ota_write(handle,b.data()+5,b.size()-5)==ESP_OK;
+        auto transfer=handle;handle=0;
+        if(esp_ota_end(transfer)!=ESP_OK || !usb_ready() || rt.node.usb_trip.load() || rt.lockout)return false;
+        esp_app_desc_t desc{};
+        if(esp_ota_get_partition_description(target,&desc)!=ESP_OK ||
+           std::memcmp(desc.project_name,"RobotDevice",12)!=0 || esp_ota_set_boot_partition(target)!=ESP_OK)return false;
+        // Manual power cycle gives the user control and leaves the old slot for rollback.
+        armed=true;return true;
+    }
+};
+AppUpdate updater;
 struct Usb {
     std::optional<Channel> peer;
     bool installed{};
@@ -87,7 +118,7 @@ struct Usb {
         return true;
     }
     void stop() {
-        peer.reset();
+        peer.reset();updater.abort();
         if (!installed) return;
         tud_disconnect();
         tinyusb_cdcacm_deinit(TINYUSB_CDC_ACM_0);
@@ -106,7 +137,7 @@ struct Usb {
             if (!installed) { retry=millis()+2000; return; }
         }
         // RobotHost disables both DTR and RTS. They are not a presence indicator.
-        if (!usb_ready()) { peer.reset(); return; }
+        if (!usb_ready()) { peer.reset();updater.abort();return; }
         if (!peer) {
             if (!tud_cdc_n_available(0)) return;
             peer.emplace(rt.node,rt.mail,Link::Cdc,millis);
@@ -116,13 +147,14 @@ struct Usb {
                 return;
             }
         }
-        const auto state=peer->service([](View data){return usb_ready() && save_wifi_profile(data);});
+        const auto state=peer->service([](View data){return usb_ready() && save_wifi_profile(data);},
+                                       [](View data){return updater.write(data);});
         if (state==Step::Continue) return;
         if (state==Step::SavePair && rt.node.screen_ok && high(pins::usb)) {
             Trust copy=rt.trust;
             if (copy.store(peer->peer()) && persist_trust(copy)) rt.trust=copy;
         }
-        peer.reset();
+        peer.reset();updater.abort();
         tud_cdc_n_write_clear(0);
         tud_cdc_n_read_flush(0);
     }

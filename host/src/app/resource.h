@@ -1,4 +1,13 @@
 #pragma once
+#define IDI_ROBOTHOST  100
+#define IDR_KIT0 180
+#define IDR_KIT1 181
+#define IDR_KIT2 182
+#define IDR_KIT3 183
+#define IDR_KIT4 184
+#define IDR_KIT5 185
+#define ID_HOTKEY 186
+#define IDR_MARK       175
 #define IDD_SETTINGS   101
 #define IDD_CLOUD      102
 #define IDD_SPEECH     103
@@ -43,6 +52,7 @@
 #define ID_MEETING     403
 #define ID_SETTINGS    404
 #define ID_EXIT        405
+#define ID_UPGRADE     408
 #define ID_STOP        406
 #define ID_SPEAKER     407
 #define IDR_ROBOT      160
@@ -57,3 +67,5 @@
 #define IDR_HTML       170
 #define IDR_CSS        171
 #define IDR_JS         172
+#define IDR_DESK       173
+#define IDR_STYLE      174

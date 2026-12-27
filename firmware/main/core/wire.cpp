@@ -4,6 +4,8 @@ bool make_header(Header& h, Type type, uint32_t gen, uint32_t seq, Ms now, size_
     if (!gen || !seq) return false;
     switch (type) {
     case Type::State: case Type::Caps: if (n!=4 && n!=8) return false; break;
+    case Type::Update: if(n!=5)return false;break;
+    case Type::Service: if(n!=8)return false;break;
     case Type::Playback: case Type::Ack: if (n!=4) return false; break;
     case Type::Ping: if (n) return false; break;
     case Type::Event: if (n!=1) return false; break;
@@ -31,6 +33,8 @@ bool Parser::header() {
     const uint32_t len=u32(p+20);
     switch (Type(p[3])) {
     case Type::Hello: case Type::Ping: if (len) return false; break;
+    case Type::Update: if(len<5 || len>517)return false;break;
+    case Type::Service: if(len!=1)return false;break;
     case Type::Wifi: if(len<provisioning::min_size || len>provisioning::max_size) return false; break;
     case Type::Time: if (len!=8) return false; break;
     case Type::Set: case Type::Error: if (!len || len>512) return false; break;
@@ -63,6 +67,7 @@ bool valid_command(View b) {
 }
 
 bool Parser::valid() const {
+    if (Type(bytes_[3])==Type::Service) return bytes_[24]<=7;
     if (Type(bytes_[3])==Type::Wifi) return provisioning::valid(View(bytes_).subspan(24,want_-24));
     if (Type(bytes_[3])==Type::Play) {
         const uint16_t tag=u16(bytes_.data()+26);

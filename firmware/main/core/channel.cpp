@@ -59,7 +59,7 @@ bool Channel::flush() {
     if (sent_==header_.size()+pending_.payload.size()) mail_.release(pending_);
     return true;
 }
-Step Channel::service(bool (*save_wifi)(View)) {
+Step Channel::service(bool (*save_wifi)(View),bool (*update)(View)) {
     if (node_.shutting_down || (link_==Link::Cdc && node_.usb_trip.load())) return Step::Close;
     if (!protocol_) {
         if (now_()-start_>=heartbeat_ms) return Step::Close;
@@ -86,6 +86,8 @@ Step Channel::service(bool (*save_wifi)(View)) {
             if (protocol_->commit_pair()) return Step::SavePair;
         }
         // Flash writes may block. Keep them outside the actuator/state lock.
+        if(protocol_->update_pending() && (node_.usb_trip.load() || node_.cover_trip.load() ||
+            !active() || !protocol_->persist_update(update)))return Step::Close;
         if (protocol_->wifi_pending() && (node_.usb_trip.load() || !active() ||
             !protocol_->persist_wifi(save_wifi))) return Step::Close;
     }

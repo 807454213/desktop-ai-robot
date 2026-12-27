@@ -20,7 +20,11 @@ struct UserPrefs {
     Mode mode{Mode::Home};
     bool operator==(const UserPrefs&) const = default;
 };
+// Local display substates. Do not extend the wire enum or infer battery charge from USB.
+enum class Look : uint8_t { Normal, Wake, Think, Speak, Drowsy, Surprise, Shy, Unsure,
+                            Sad, Cross, Proud, Cheer, Celebrate };
 struct Screen {
+    Look look{};
     Link link{};
     Mood mood{Mood::Quiet};
     Mode mode{};
@@ -28,6 +32,8 @@ struct Screen {
     int code{-1}, minutes{-1}, seconds_left{-1}, cpu{-1}, ram{-1}, mv{};
     int gaze_x{}, gaze_y{};
     uint32_t ip{};
+    uint8_t pattern{}, reset{};
+    unsigned drops{};
     std::array<char,512> text{};
     Ms text_age{};
 };
@@ -61,7 +67,12 @@ class Control {
     UserPrefs user_{};
     bool physical_{true}, fault_{}, opening_{}, usb_{}, low_{true}, droop_{};
     bool status_{}, talking_{}, identified_{}, suspended_{};
-    uint8_t fps_{}, policy_{};
+    uint8_t fps_{}, policy_{}, pattern_{};
+    Ms pattern_until_{}, local_until_{},wake_until_{},think_until_{},recognition_until_{};
+    Ms mood_at_{};
+    bool panel_enabled_{};
+    uint8_t reset_{};
+    unsigned drops_{};
     uint32_t live_{}, retired_{}, epoch_{1}, ip_{};
     Link owner_{Link::None};
     Mood mood_{Mood::Quiet};
@@ -99,6 +110,7 @@ public:
     void code_shown(int value) { if (pairing() && value==pair_code_) code_shown_=true; }
     void sensor_fault();
     void inhibit() { motion_.stop(); }
+    void boot_reason(uint8_t code) { reset_=code; }
     void ip(uint32_t value) { ip_=value; } // host byte order
     void restore(UserPrefs p);
     UserPrefs preferences() const { return user_; }
@@ -113,6 +125,10 @@ public:
     void sync(uint64_t utc, Ms now);
     uint64_t utc(Ms now) const;
     Snapshot snapshot() const;
+    uint32_t address() const {return ip_;}
+    void allow_panel_test(bool enabled) { panel_enabled_=enabled; if(!enabled) local_until_=pattern_until_=0; }
+    uint8_t panel_test(uint8_t code,Ms now);
+    void quiet_update(){media_reset();sound_.reset();alarm_pending_=false;}
     bool pop(Event& e);
     Media media() const;
     Screen screen(Ms now) const;

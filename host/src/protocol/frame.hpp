@@ -16,7 +16,7 @@ inline constexpr size_t header_size = 24, jpeg_max = 128*1024, pcm_size = 640;
 inline constexpr uint16_t magic = 0x4252; // "RB" on the wire
 inline constexpr uint8_t version = 1;
 inline constexpr Ms lease_ms = 300, heartbeat_timeout = 3000;
-enum class Type : uint8_t { Hello=1, Caps, Time, State, Set, Event, Ack, Ping, Jpeg, Pcm, Error, Play, Playback, Wifi };
+enum class Type : uint8_t { Hello=1, Caps, Time, State, Set, Event, Ack, Ping, Jpeg, Pcm, Error, Play, Playback, Wifi, Service, Update };
 // Type 12 = LE16 stream, LE16 index|last, 320 LE16 mono samples at 16 kHz.
 // Type 13 = LE16 stream, LE16 blocks consumed (or one terminal result).
 constexpr uint16_t play_last=0x8000, play_cancel=0xffff, play_done=0xffff, play_failed=0xfffe;

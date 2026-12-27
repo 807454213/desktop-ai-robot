@@ -1,0 +1,13 @@
+{
+  "screen_WHD": [81.28, 54.74, 4.4],
+  "hole_pitch_XZ": [76.56, 40],
+  "hole_min": 3.4,
+  "printed_pin_max": 2.8,
+  "print_shrink_percent_XZ": [0, 0],
+  "active_WH": [57.6, 43.2],
+  "active_offset_XZ": [-3.8, 0],
+  "camera_XYZ": [9, 11.4, 9],
+  "P01_XYZ": [46, 45, 1.6],
+  "P02_XYZ": [75, 50, 1.6],
+  "pack_XYZ": [76, 22, 22]
+}

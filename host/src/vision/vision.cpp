@@ -90,7 +90,7 @@ struct Engine::Impl {
     std::unique_ptr<Graph> detector,identifier;
     unsigned consecutive{};
     Millis last_id{},last_seen{};
-    Point previous{};
+    Point previous{},smooth{};
     std::optional<Point> owner_center;
     float owner_size{};
     Millis owner_seen{};
@@ -101,8 +101,9 @@ Engine::~Engine()=default;
 bool Engine::identifying() const { return bool(impl_->identifier); }
 bool Engine::detecting() const { return bool(impl_->detector); }
 void Engine::identity_finished(Millis now) { if(identifying()) impl_->last_id=now; }
+Millis Engine::expires_at() const { return identifying()?impl_->last_id+10000:0; }
 void Engine::expire(Millis now) {
-    if(impl_->identifier && now>=impl_->last_id+10000) impl_->identifier.reset();
+    if(identifying() && now>=expires_at()) impl_->identifier.reset();
 }
 void Engine::unload() {
     impl_->consecutive=0;
@@ -136,6 +137,14 @@ Result Engine::run(wire::View jpeg,Millis now,bool allow_identity,
     const auto chosen=center(*selected);
     Result r; r.found=true; r.score=selected->score; r.cx=chosen.x; r.cy=chosen.y;
     if(now-s.last_seen>1600 || distance(chosen,s.previous)>.22f) s.consecutive=0;
+    // Keep detection, embeddings and ownership comparisons on the raw coordinates.
+    // Smooth only contiguous motion targets. Never blend a new face with the old one.
+    if(s.consecutive && now>=s.last_seen && now-s.last_seen<=450 &&
+       distance(chosen,s.previous)<.12f){
+        r.cx=.65f*chosen.x+.35f*s.smooth.x;
+        r.cy=.65f*chosen.y+.35f*s.smooth.y;
+    }
+    s.smooth={r.cx,r.cy};
     s.previous=chosen; s.last_seen=now;
     if(s.owner_center) { s.owner_center=chosen; s.owner_seen=now; s.owner_size=selected->w/img.width; }
     if(enroll && faces.size()!=1) s.consecutive=0;
@@ -178,7 +187,7 @@ Result Engine::run(wire::View jpeg,Millis now,bool allow_identity,
         if(best>=.5f) {
             const Point p=center(*match);
             r.cx=p.x; r.cy=p.y; r.score=match->score;
-            s.owner_center=p; s.owner_size=match->w/img.width; s.owner_seen=now;
+            s.smooth=p; s.owner_center=p; s.owner_size=match->w/img.width; s.owner_seen=now;
             s.previous=p;
         } else s.owner_center.reset();
     }

@@ -35,6 +35,7 @@ public:
     bool feed(wire::View pcm, Millis now); // true at the 15 s limit
     std::string finish(Millis now);
     void transcription_finished(Millis now);
+    Millis expires_at() const;
     void expire(Millis now);
     void unload();
 };

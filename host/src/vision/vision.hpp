@@ -44,6 +44,7 @@ public:
     Result run(wire::View jpeg, Millis now, bool allow_identity,
                const std::optional<Embedding>& owner, bool enroll);
     void identity_finished(Millis now);
+    Millis expires_at() const;
     void expire(Millis now);
     void unload();
     bool detecting() const;

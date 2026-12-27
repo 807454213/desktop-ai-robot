@@ -44,5 +44,6 @@ public:
     void send(Type type,Bytes data={});
     void set(Bytes payload) {send(Type::Set,std::move(payload));}
     void stop() noexcept;
+    void fallback(const std::string& ip){ep_.ip=ip;}
 };
 }

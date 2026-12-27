@@ -1,2 +1,6 @@
 # Compile coverage only. Never changes the release gates in the main build.
 CONFIG_ROBOT_CAM_COMPATIBLE=y
+CONFIG_ROBOT_CAM_MIRROR=y
+CONFIG_ROBOT_CAM_FLIP=y
+CONFIG_ROBOT_CAM_EV=1
+CONFIG_ROBOT_LEVEL_MIC=y

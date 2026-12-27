@@ -1,4 +1,5 @@
 #include "core/control.hpp"
+#include <string_view>
 
 namespace device {
 Key Button::poll(bool pressed, Ms now) {
@@ -39,6 +40,8 @@ bool Control::pop(Event& e) {
 }
 
 void Control::media_reset() {
+    wake_until_=think_until_=recognition_until_=0;
+    local_until_=pattern_until_=0;
     ++epoch_;
     motion_.stop();
     talking_=identified_=false;
@@ -67,6 +70,7 @@ bool Control::bind(Link link, uint32_t gen, Ms now) {
     owner_=link;
     live_=gen;
     last_rx_=now;
+    wake_until_=now+1500;
     if (user_.muted) push(Event::Stop);
     return true;
 }
@@ -97,6 +101,7 @@ void Control::sensor_fault() {
 void Control::end_voice() {
     if (!talking_) return;
     talking_=false;
+    think_until_=tick_at_+5000;
     ++epoch_;
     push(Event::End);
 }
@@ -105,6 +110,20 @@ void Control::key(Key event, Ms now) {
         if (!code_shown_) return;
         if (!allow_key_) allow_key_=button_.released();
         else if (event==Key::Single) confirm_=true;
+        return;
+    }
+    if(now<local_until_ && event!=Key::None && event!=Key::Release){
+        local_until_=0;
+        return;
+    }
+    if(event==Key::Hold && panel_enabled_ && !live_ && usb_ && !privacy() &&
+       !low_ && user_.mode!=Mode::Meeting && now>=ring_until_ && !sound_.busy(now)){
+        local_until_=now+6000;
+        return;
+    }
+    if(event==Key::Single && sound_.speech()){
+        sound_.abort(now);
+        think_until_=hint_until_=0;
         return;
     }
     if (event==Key::Single && now<ring_until_) { ring_until_=0; sound_.abort(now); return; }
@@ -167,7 +186,7 @@ bool Control::movable() const {
 }
 void Control::apply(View b, Ms now) {
     switch (Op(b[0])) {
-    case Op::Stop: alarm_pending_=false; sound_.abort(now); stop_pending_=true; motion_.stop(); gaze_x_=gaze_y_=0; break;
+    case Op::Stop: pattern_until_=0; alarm_pending_=false; sound_.abort(now); stop_pending_=true; motion_.stop(); gaze_x_=gaze_y_=0; break;
     case Op::Policy: {
         const Mode mode=Mode(b[1]);
         const bool blocked=mode==Mode::Meeting || privacy() || user_.muted;
@@ -176,6 +195,7 @@ void Control::apply(View b, Ms now) {
         const bool changed=mode!=user_.mode;
         if (changed || flags!=policy_ || fps!=fps_) ++epoch_;
         if (changed) {
+            pattern_until_=0;
             identified_=false;
             end_voice();
         }
@@ -203,15 +223,19 @@ void Control::apply(View b, Ms now) {
     case Op::Status: cpu_=b[1]; ram_=b[2]; break;
     case Op::Timer: timer_until_=now+Ms(u32(&b[1]))*1000; break;
     case Op::Alarm: user_.alarm=uint16_t(u32(&b[1])); break;
-    case Op::Identity: identified_=(policy_&8) && b[1]; break;
-    case Op::Emotion: mood_=Mood(b[1]); break;
+    case Op::Identity:
+        if(!identified_ && (policy_&8) && b[1]) recognition_until_=now+2200;
+        identified_=(policy_&8) && b[1]; break;
+    case Op::Emotion:
+        if(mood_!=Mood(b[1]))mood_at_=now;
+        mood_=Mood(b[1]);break;
     case Op::Text: case Op::Schedule: {
         if (privacy() || user_.mode==Mode::Meeting) break;
         const bool text=Op(b[0])==Op::Text;
         auto& dst=text?answer_:schedule_;
         dst.fill(0);
         std::memcpy(dst.data(),b.data()+1,b.size()-1);
-        if (text) { text_at_=now; hint_until_=dst[0]?now+8000:0; }
+        if (text) { think_until_=0; text_at_=now; hint_until_=dst[0]?now+8000:0; }
         break;
     }
     }
@@ -248,8 +272,9 @@ Output Control::tick(Input in) {
     if (privacy()!=was_private) privacy_change(privacy());
     motion_.sample(in.run_mv,now);
     const bool unsafe=!motion_.safe(now);
-    if (unsafe && !low_) { ++epoch_; end_voice(); }
+    if (unsafe && !low_) { if(drops_<9999) ++drops_; ++epoch_; end_voice(); think_until_=0; }
     low_=unsafe;
+    if(low_ || !usb_ || now<ring_until_) local_until_=pattern_until_=0;
     if (in.run_mv>0 && in.run_mv<=3400) {
         if (!droop_) { droop_=true; low_at_=now; }
         else if (now-low_at_>=5000) suspended_=true;
@@ -296,8 +321,18 @@ Media Control::media() const {
     const bool blocked=sound_.busy(tick_at_);
     return {live_,epoch_,uint8_t(talking_ || blocked?0:fps_),!blocked && talking_ && bool(policy_&4),bool(policy_&8)};
 }
+uint8_t Control::panel_test(uint8_t code,Ms now) {
+    // 0 queries status without extending the test. 7 exits immediately.
+    if(code==7)pattern_until_=0;
+    if(panel_enabled_ && code && code<=6 && owner_==Link::Cdc && live_ && usb_ && !privacy() &&
+       user_.mode!=Mode::Meeting && !low_ && !talking_ && now>=ring_until_){
+        pattern_=code;pattern_until_=now+5000;
+    }
+    return screen(now).pattern;
+}
 Screen Control::screen(Ms now) const {
     Screen s{};
+    s.reset=reset_; s.drops=drops_;
     s.link=owner_;
     s.mode=user_.mode;
     s.mood=talking_?Mood::Listening:mood_;
@@ -312,11 +347,33 @@ Screen Control::screen(Ms now) const {
     s.cpu=cpu_; s.ram=ram_;
     s.gaze_x=gaze_x_; s.gaze_y=gaze_y_;
     s.ip=ip_;
+    if(now<local_until_ && !live_ && usb_ && !privacy() && !low_ && !s.notice &&
+       user_.mode!=Mode::Meeting && s.code<0)
+        s.pattern=uint8_t(1+(6000-(local_until_-now))/1000);
+    if(now<pattern_until_ && live_ && usb_ && owner_==Link::Cdc && !privacy() &&
+       user_.mode!=Mode::Meeting && !low_ && !talking_ && !s.notice && s.code<0)s.pattern=pattern_;
     if (utc(now)) s.minutes=int(local_minute(now)%1440);
     if (timer_until_>now) s.seconds_left=int((timer_until_-now+999)/1000);
     if (!privacy() && user_.mode!=Mode::Meeting) {
         if (now<hint_until_) { s.text=answer_; s.text_age=now-text_at_; }
         else if (status_) s.text=schedule_;
+    }
+    if(!s.privacy && !s.low && !s.muted && !s.talking && !s.status && !s.notice && s.code<0){
+        if(sound_.speech())s.look=Look::Speak;
+        else if(now<think_until_ && !s.text[0])s.look=Look::Think;
+        else if(s.text[0]){
+            const std::string_view response(s.text.data(),s.text.size());
+            const auto has=[&](const char* word){return response.find(word)!=response.npos;};
+            if(has("失败") || has("中断"))s.look=Look::Sad;
+            else if(has("错误") || has("异常"))s.look=Look::Cross;
+            else if(has("完成") || has("成功"))s.look=Look::Celebrate;
+            else if(has("确认") || has("重试"))s.look=Look::Unsure;
+            else if(has("休息"))s.look=Look::Cheer;
+        }else if(now<wake_until_)s.look=Look::Wake;
+        else if(now<recognition_until_ && identified_)s.look=Look::Shy;
+        else if(s.mood==Mood::Curious && now-mood_at_<450)s.look=Look::Surprise;
+        else if(s.mood==Mood::Happy && now-mood_at_>1500)s.look=Look::Proud;
+        else if(!live_ && s.minutes>=0 && (s.minutes<360||s.minutes>=1380))s.look=Look::Drowsy;
     }
     return s;
 }

@@ -151,11 +151,11 @@ void panel(void*) {
             s=node.state.screen(now);
         }
         if (!p.paint(s,now)) break;
-        node.screen_ok=p.font.available();
         int duty=CONFIG_ROBOT_BACKLIGHT_PERCENT;
         if (s.mode==Mode::Meeting && !s.notice && s.code<0) duty/=6;
         if (s.notice && s.muted && now%900<300) duty/=3;
         if (duty!=prior) { lit=brightness(duty); prior=duty; }
+        node.screen_ok=p.font.available() && (!duty || lit);
         if (lit && node.screen_ok && s.code>=0) {
             std::lock_guard guard(node.lock);
             node.state.code_shown(s.code);

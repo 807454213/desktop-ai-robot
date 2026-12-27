@@ -102,6 +102,7 @@ void motion() {
         m.sample(3700+(t==2010?100:0),t);
         if (t%200==0) m.track(9,6000,-2000,t);
         Drive d=m.tick(9,t);
+        CHECK(std::abs(m.pan()-px)+std::abs(m.tilt()-py)<=60);
         CHECK(std::abs(m.pan()-px)<=60);
         CHECK(std::abs(m.tilt()-py)<=60);
         CHECK(m.pan()>=px && m.tilt()<=py);
@@ -151,6 +152,75 @@ struct Rig {
         CHECK(s.feed(c,packet(Type::Set,12,2,{2,0,5,15}),now));
     }
 };
+void endurance() {
+    static_assert(!Calibration{123,2701,50}.released());
+    for(int i=0;i<6;++i){
+        Rig r; r.usb=true;
+        r.c.allow_panel_test(i!=0);
+        r.advance(500); r.pressed=true; r.advance(1050);
+        r.pressed=false; r.advance(1100);
+        CHECK(!r.c.media().generation && !r.out.drive.enable && !r.c.pairing());
+        CHECK(!r.c.panel_test(1,r.now) == (i==0));
+        if(i==1) {
+            for(int j=1;j<=6;++j) {
+                CHECK(r.c.screen(r.now).pattern==j); r.advance(r.now+1000);
+            }
+        } else if(i==2) r.privacy=true;
+        else if(i==3) r.usb=false;
+        else if(i==4) r.mv=3400;
+        else if(i==5) {
+            CHECK(r.c.begin_pair(123456,r.now));
+            r.click(); CHECK(!r.c.confirming());
+        }
+        r.advance(r.now+10); r.privacy=false; r.usb=true; r.mv=4100; r.advance(r.now+300);
+        CHECK(!r.c.screen(r.now).pattern);
+        CHECK(r.c.screen(r.now).drops==unsigned(i==4));
+    }
+    Rig r; r.advance(3000);
+    for(unsigned i=0;i<100;++i) {
+        r.usb=true;r.advance(r.now+5);
+        CHECK(r.c.bind(Link::Tcp,2*i+1,r.now));
+        CHECK(r.c.bind(Link::Cdc,2*i+2,r.now));
+        r.usb=false;r.advance(r.now+5);
+        CHECK(!r.c.media().generation && !r.out.drive.enable);
+    }
+    Motion m(cal);
+    Ms t=0;
+    for(;t<2100;t+=10)m.sample(4100,t);
+    for(int i=0;i<10000;++i){
+        int sign=i%2?1:-1;
+        for(int j=0;j<400;++j,t+=10){
+            m.sample(4100,t);
+            if(j%10==0)m.track(1,sign*6000,sign*2000,t);
+            int x=m.pan(),y=m.tilt();
+            auto d=m.tick(1,t);
+            CHECK(std::abs(m.pan()-x)+std::abs(m.tilt()-y)<=60);
+            CHECK(!d.tilt_us || (d.pan_us && d.enable));
+        }
+        CHECK(m.pan()==sign*6000 && m.tilt()==sign*2000);
+        m.stop();
+    }
+    for(int i=0;i<1000;++i){
+        r.privacy=true;r.advance(r.now+5);
+        CHECK(r.c.privacy()&&!r.c.media().generation&&!r.out.drive.enable);
+        r.privacy=false;r.advance(r.now+270);
+        const auto before=r.c.screen(r.now).status;
+        r.click();CHECK(!r.c.privacy() && r.c.screen(r.now).status!=before);
+    }
+    for(int i=0;i<100;++i){
+        Rig t;t.advance(400);Session peer(Link::Tcp,t.now);t.active(peer);
+        t.pressed=true;t.advance(t.now+550);CHECK(t.c.media().recording);
+        t.pressed=false;t.advance(t.now+50);CHECK(!t.c.media().recording);
+        CHECK(t.c.screen(t.now).look==Look::Think);
+        t.privacy=true;t.advance(t.now+5);CHECK(t.c.screen(t.now).look==Look::Normal);
+    }
+    // Advance the real controller through 72 virtual hours at a 10 ms sample period.
+    r.advance(r.now+500);
+    for(Ms k=0;k<72ULL*3600000;k+=10) {
+        auto out=r.c.tick({r.now+k,4000,false,(k%60000)<1500,false});
+        CHECK(!out.drive.enable && !out.sleep && !out.cue);
+    }
+}
 void handoff() {
     Rig r;
     r.advance(2100);
@@ -193,6 +263,55 @@ void handoff() {
     CHECK(!too_soon.feed(r.c,packet(Type::Set,24,2,{2,0,5,7}),r.now));
 }
 void provisioning_checks() {
+    {
+        Bytes start(517);upgrade::tag(start.data(),upgrade::start,4096);
+        auto p=start.data()+5;p[0]=0xe9;p[12]=9;p[23]=1;
+        put32(p+32,0xabcd5432);std::memcpy(p+48,"0.2.2",6);std::memcpy(p+80,"RobotDevice",12);
+        upgrade::Receiver validator;
+        auto wrong=start;wrong[5+12]=0;CHECK(!validator.accept(wrong));
+        CHECK(validator.accept(start)&&!validator.accept(start));
+        Bytes malformed(5);upgrade::tag(malformed.data(),upgrade::commit,512);CHECK(!validator.accept(malformed));
+        Rig r;r.usb=true;r.advance(2100);
+        Session u(Link::Cdc,r.now);
+        CHECK(u.feed(r.c,packet(Type::Hello,12,1),r.now));r.advance(4200);
+        CHECK(u.feed(r.c,packet(Type::Set,12,2,{2,0,1,4}),r.now));
+        Reply reply;while(u.next(r.c,reply,r.now)){}
+        for(unsigned i=0;i<=8;i++){
+            Bytes block=i?Bytes(i==8?5:517):start;
+            if(i)upgrade::tag(block.data(),i==8?upgrade::commit:upgrade::data,512*i);
+            CHECK(u.feed(r.c,packet(Type::Update,12,i+3,block),r.now)&&u.update_pending());
+            CHECK(u.persist_update([](View b){return b.size()>=5;}));
+            CHECK(u.next(r.c,reply,r.now)&&reply.type==Type::Update && reply.data[0]==block[0]);
+            CHECK(u32(reply.data.data()+1)==std::min(4096u,(i+1)*512));
+        }
+        CHECK(!u.feed(r.c,packet(Type::Update,12,14,start),r.now));
+        Rig wireless;wireless.advance(2100);Session tcp(Link::Tcp,wireless.now);wireless.active(tcp);
+        CHECK(!tcp.feed(wireless.c,packet(Type::Update,12,3,start),wireless.now)&&!tcp.update_pending());
+    }
+    {
+        Rig board;board.usb=true;board.advance(2100);board.c.ip(0xc0a8012a);board.c.allow_panel_test(true);
+        Session usb(Link::Cdc,board.now);
+        CHECK(usb.feed(board.c,packet(Type::Hello,12,1),board.now));
+        Reply reply;
+        CHECK(usb.next(board.c,reply,board.now)&&reply.type==Type::Caps&&reply.data[1]==0xfe);
+        board.advance(board.now+2100);
+        CHECK(usb.feed(board.c,packet(Type::Set,12,2,{2,0,1,4}),board.now));
+        CHECK(usb.feed(board.c,packet(Type::Service,12,3,{1}),board.now));
+        CHECK(usb.next(board.c,reply,board.now)&&reply.type==Type::Ack);
+        CHECK(usb.next(board.c,reply,board.now)&&reply.type==Type::Service&&reply.size==8);
+        CHECK(u32(reply.data.data()+4)==0xc0a8012a && reply.data[3]==1);
+        CHECK(board.c.screen(board.now+4999).pattern==1&&board.c.screen(board.now+5000).pattern==0);
+        CHECK(usb.feed(board.c,packet(Type::Service,12,4,{7}),board.now));
+        CHECK(!board.c.screen(board.now).pattern);
+        CHECK(usb.feed(board.c,packet(Type::Service,12,5,{6}),board.now));
+        board.privacy=true;board.advance(board.now+100);CHECK(!board.c.screen(board.now).pattern);
+    }
+    for(auto path:{Link::Tcp,Link::Cdc}){
+        Rig board;board.usb=true;board.advance(2100);Session s(path,board.now);
+        if(path==Link::Tcp)board.active(s);else CHECK(s.feed(board.c,packet(Type::Hello,12,1),board.now));
+        CHECK(!s.feed(board.c,packet(Type::Service,12,3,{2}),board.now));
+        CHECK(!board.c.screen(board.now).pattern);
+    }
     provisioning::Profile config;
     CHECK(!config.assign(2,"x","12345678"));
     CHECK(!config.assign(0,"","12345678"));
@@ -342,6 +461,18 @@ void media() {
     CHECK(q.take(live,work,315).payload.empty());
     Media voice{1,4,0,true};
     Vad gate;
+    {
+        Pcm mic{};
+        for(unsigned i=0;i<pcm_length;i+=2)put16(&mic[i],uint16_t(i%4?100:-100));
+        for(int i=0;i<50;++i)CHECK(!gate.accept(mic));
+        CHECK(gate.floor()>9000&&gate.floor()<=10000);
+        for(unsigned i=0;i<pcm_length;i+=2)put16(&mic[i],uint16_t(i%4?1000:-1000));
+        CHECK(gate.accept(mic));gate.condition(mic);
+        CHECK(int16_t(u16(&mic[2]))>1000&&int16_t(u16(&mic[2]))<1100);
+        put16(&mic[0],32768);gate.condition(mic);
+        CHECK(int16_t(u16(&mic[0]))==-24000);
+        gate.reset();CHECK(gate.floor()==0);
+    }
     Pcm quiet{}, audio{};
     CHECK(!gate.accept(quiet));
     for (size_t i=0;i<audio.size();i+=2) put16(&audio[i],1000);
@@ -499,6 +630,18 @@ void playback() {
     Rig r;
     r.usb=true; r.advance(2100);
     Session s(Link::Tcp,r.now);r.active(s);
+    {
+        Rig interrupt;interrupt.advance(500);
+        Session speaking(Link::Tcp,interrupt.now);interrupt.active(speaking);
+        CHECK(speaking.feed(interrupt.c,packet(Type::Set,12,3,{2,0,0,1}),interrupt.now));
+        interrupt.tap();interrupt.advance(interrupt.now+240);
+        CHECK(speaking.feed(interrupt.c,packet(Type::Play,12,4,one),interrupt.now));
+        CHECK(interrupt.c.screen(interrupt.now).look==Look::Speak);
+        interrupt.advance(interrupt.now+110);
+        CHECK(!interrupt.c.sound().amp()&&!interrupt.c.screen(interrupt.now).status);
+        interrupt.advance(interrupt.now+170);
+        CHECK(!interrupt.c.sound().active()&&!interrupt.c.screen(interrupt.now).status);
+    }
     Session probe(Link::Cdc,r.now);
     CHECK(probe.feed(r.c,packet(Type::Hello,159,1),r.now));
     CHECK(!probe.feed(r.c,packet(Type::Play,159,2,one),r.now));
@@ -586,6 +729,7 @@ int main(int argc, char** argv) try {
     else if (name=="scenes") scenes();
     else if (name=="question") question();
     else if (name=="framing") framing();
+    else if (name=="endurance") endurance();
     else if (name=="motion") motion();
     else if (name=="handoff") handoff();
     else if (name=="privacy") privacy();

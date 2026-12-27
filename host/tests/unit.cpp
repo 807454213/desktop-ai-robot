@@ -4,6 +4,8 @@
 #include "audio/audio.hpp"
 #include "behavior/state.hpp"
 #include "desktop/store.hpp"
+#include "app/desk.hpp"
+#include <nlohmann/json.hpp>
 #include "desktop/http.hpp"
 #include "desktop/desktop.hpp"
 #include "protocol/tls.hpp"
@@ -73,7 +75,42 @@ void calendar() {
     desktop::Monitor mon;
     CHECK(!mon.poll(false,10) && !mon.poll(true,20) && !mon.poll(true,5019));
 }
+void day_simulation(bool continuous_overload) {
+    Behavior b;
+    b.connect(false,false);
+    size_t active=0, blocked=0, dropped=0;
+    for(unsigned sec=0;sec<86400;++sec){
+        Millis t=1000ULL*(sec+1);
+        const auto offset=sec%3600;
+        if(sec%864==0){b.disconnect();CHECK(b.blocked());++dropped;}
+        if(sec%864==2)b.connect(false,false);
+        b.mode(offset<1200?Mode::Home:offset<2400?Mode::Office:Mode::Meeting);
+        b.lock(sec%600<60);b.sleep(sec%3600>3500);
+        b.privacy(sec%301<30);b.low_power(sec%129<5);
+        // 0.25% is still above the 0.20% stopped budget. Keep that
+        // overload case and exercise recovery separately under real idle load.
+        const double cpu=offset<70?12.0:(!continuous_overload&&b.blocked()?.10:.25);
+        b.observe(t,{cpu,18},false,false);
+        if(sec%7==0)b.seen(t);
+        const auto p=b.policy(t);
+        if(b.blocked()){
+            ++blocked;
+            CHECK(!p.sound&&!p.audio&&!p.fps&&!p.identify&&!p.motion&&!b.listen(t));
+        }else{
+            ++active;
+            CHECK(p.fps<=5);
+            if(p.mode!=Mode::Home)CHECK(!p.motion&&!p.sound);
+            if(sec%129<5)CHECK(!p.motion);
+        }
+    }
+    std::cout<<"24 h policy: active="<<active<<" blocked="<<blocked<<" disconnects="<<dropped<<"\n";
+    CHECK(dropped==100);
+    if(continuous_overload)CHECK(b.level()==4 && active<100 && blocked>86300);
+    else CHECK(active>20000&&blocked>20000);
+}
 void state() {
+    day_simulation(true);
+    day_simulation(false);
     Behavior b; CHECK(b.blocked() && !b.track(10,.1f,.2f));
     b.connect(false,false); CHECK(b.policy(100).fps==1);
     b.seen(200);
@@ -148,6 +185,111 @@ void async_http(desktop::Store& db) {
     CHECK(req.weather(url));req.cancel();CHECK(!req.active());
     db.save(c,std::string_view{});
     CHECK(!db.has(c.scope(),"api"));
+}
+void workspace(const fs::path& root){
+    using J=nlohmann::json;
+    desktop::Store db(root);
+    CHECK(desk::codex_done(LR"({"type":"agent-turn-complete"})"));
+    CHECK(!desk::codex_done(LR"({"type":"other"})")&&!desk::codex_done(L"bad"));
+    desktop::Cloud service;service.model="test";
+    auto turns=J::parse(desktop::question_json(service,"second","",{{"first","answer"}}));
+    CHECK(turns["messages"].size()==3&&turns["messages"][1]["role"]=="assistant");
+    auto image=J::parse(desktop::question_json(service,"inspect","/9j/2Q==",{}));
+    CHECK(image["messages"].size()==1&&image["messages"][0]["content"][1]["image_url"]["url"]=="data:image/jpeg;base64,/9j/2Q==");
+    desk::Hub h;h.init(nullptr,db,false);
+    auto call=[&](J j,int expected=200){
+        int status{};auto out=h.web(j.dump(),false,status);CHECK(status==expected);
+        return out.empty()?J::object():J::parse(out);
+    };
+    auto state=call({{"op","read"}});
+    CHECK(!h.timer_needed()&&!h.pop()&&!h.remember());
+    auto change=[&](std::string op,J extras=J::object(),int expected=200){
+        extras["op"]=op;extras["epoch"]=state.at("epoch");extras["rev"]=state.at("rev");
+        return call(extras,expected);
+    };
+    change("mic",{},412);change("preview",{},412);change("panel",{{"pattern",1}},412);
+    {
+        const auto dir=std::filesystem::absolute(root/L"drop");
+        std::filesystem::create_directories(dir);
+        h.watch_folder(dir,state.at("epoch").get<unsigned>());
+        CHECK(h.timer_needed());
+        {std::ofstream tmp(dir/L"incoming.crdownload");tmp<<"skip";}
+        Sleep(60);h.schedule();h.schedule();
+        CHECK(call({{"op","read"}}).at("directory")==true);
+        const auto path=dir/L"finished.dat";
+        auto f=CreateFileW(path.c_str(),GENERIC_WRITE,FILE_SHARE_READ|FILE_SHARE_WRITE,
+                           nullptr,CREATE_ALWAYS,FILE_ATTRIBUTE_NORMAL,nullptr);
+        CHECK(f!=INVALID_HANDLE_VALUE);
+        DWORD n{};CHECK(WriteFile(f,"data",4,&n,nullptr));
+        Sleep(50);h.schedule();h.schedule();
+        CHECK(call({{"op","read"}}).at("directory")==true);
+        CloseHandle(f);
+        for(int i=0;i<20&&h.timer_needed();++i){Sleep(10);h.schedule();}
+        CHECK(!h.timer_needed() && !call({{"op","read"}}).at("directory").get<bool>());
+        auto record=call({{"op","read"}}).at("events");
+        CHECK(record.size()>=2 && record.dump().find("finished.dat")==std::string::npos);
+        state=change("clear");
+    }
+    change("watch",{{"pid",GetCurrentProcessId()}},412);
+    change("watch",{{"pid",uint64_t(1)<<32}},412);
+    change("watch",{{"pid",-1}},412);
+    change("watch",{{"pid",1},{"cancel",true}},412);
+    CHECK(!h.task("job start"));
+    auto config=state.at("config");config["bridge"]=true;config["restore"]=true;config["multi"]=true;
+    config["rules"][1]["text"]="build finished";
+    state=change("settings",{{"config",config}});CHECK(h.remember());
+    {
+        wchar_t self[32768]{};
+        CHECK(GetModuleFileNameW(nullptr,self,32768));
+        STARTUPINFOW si{};si.cb=sizeof(si);PROCESS_INFORMATION pi{};
+        wchar_t args[]=L"unit --watch-probe";
+        CHECK(CreateProcessW(self,args,nullptr,nullptr,FALSE,CREATE_NO_WINDOW,nullptr,nullptr,&si,&pi));
+        CloseHandle(pi.hThread);
+        state=change("watch",{{"pid",pi.dwProcessId},{"label","secret-name"}});
+        desk::Hub copy;copy.init(nullptr,db,false);
+        int status{};
+        auto snapshot=J::parse(copy.web(R"({"op":"read"})",false,status));
+        CHECK(snapshot["tasks"].size()==1&&snapshot["tasks"][0]["pid"]==pi.dwProcessId);
+        CHECK(snapshot.dump().find("secret-name")==std::string::npos);
+        CHECK(WaitForSingleObject(pi.hProcess,5000)==WAIT_OBJECT_0);
+        CloseHandle(pi.hProcess);
+        desk::Hub expired;expired.init(nullptr,db,false);
+        CHECK(expired.tray_summary().empty());
+        state=change("watch",{{"pid",0}});
+    }
+    h.report(wire::Running|wire::UsbValid,4023,100,-100);h.service(true);
+    h.info(Bytes{0,2,2,0,123,1,168,192});CHECK(h.can_upgrade());
+    state=change("panel",{{"pattern",6}});CHECK(h.pattern()==6);
+    state=change("preview");h.jpeg(Bytes{0xff,0xd8,0xff,0xd9});
+    state=change("mic");CHECK(h.meter());
+    for(int i=0;i<260;i++)h.pcm(Bytes(640,8));
+    state=call({{"op","read"},{"listen",true},{"photo",true}});
+    CHECK(state.at("audio")==80000&&state.at("pcm").is_string()&&state.at("jpeg")=="/9j/2Q==");
+    CHECK(state.at("run")==4023&&state.at("firmware")=="0.2.2");
+    h.event(desk::Done);h.event(desk::Done);
+    auto cue=h.pop();CHECK(cue&&cue->text=="build finished"&&!cue->speak&&!h.pop());
+    CHECK(state.at("health").at("min_mV")==4023);
+    CHECK(!h.task("a! 60")&&!h.task("job 101")&&!h.task("job done"));
+    CHECK(h.task("job start")&&h.task("job 23")&&h.task("job waiting"));
+    state=call({{"op","read"}});CHECK(state.at("tasks").at(0).at("pct")==-1);
+    CHECK(h.task("job 80")&&!h.tray_summary().empty());
+    state=change("cancelTask",{{"id","job"}});CHECK(state.at("tasks").empty());
+    CHECK(h.task("build 52")&&h.task("build done")&&!h.task("build done"));
+    h.report(wire::Privacy,4000,0,0);CHECK(!h.task("job 52"));
+    auto hidden=call({{"op","read"},{"listen",true},{"photo",true}});
+    CHECK(hidden.at("blocked")==true&&!hidden.contains("events")&&!hidden.contains("pcm")&&!hidden.contains("config"));
+    CHECK(!h.can_upgrade()&&!h.meter());change("preview",{},409);
+    h.report(wire::Running,4000,0,0);
+    state=call({{"op","read"},{"listen",true},{"photo",true}});
+    CHECK(!state.contains("pcm")&&!state.contains("jpeg"));
+    db.set_mode(Mode::Office);h.profile(db.settings());
+    state=call({{"op","read"}});CHECK(state.at("config").at("bridge")==false&&state.at("events").empty());
+    db.set_mode(Mode::Home);h.profile(db.settings());CHECK(h.remember());
+    h.pause(true);call({{"op","read"}},409);h.pause(false);
+    h.report(wire::LowPower,3490,0,0);h.report(wire::LowPower,3490,0,0);
+    h.offline();CHECK(!h.can_upgrade());
+    auto health=call({{"op","read"}}).at("health");
+    CHECK(health["disconnects"]==1 && health["voltageDrops"]==1 && health["min_mV"]==3490);
 }
 void database(const fs::path& root) {
     fs::create_directories(root);
@@ -250,10 +392,12 @@ void tls() {
     rejects([&]{run(false,Stream::Kind::Tcp,false,true);});
 }
 }
-int main() try {
+int main(int argc,char** argv) try {
+    if(argc==2 && std::string_view(argv[1])=="--watch-probe"){Sleep(1600);return 0;}
     frames(); std::cout<<"frame OK\n"; calendar(); std::cout<<"ICS OK\n";
     state(); std::cout<<"behavior OK\n"; voice(); std::cout<<"voice OK\n";
     auto base=executable_dir()/L"test-data"/std::to_wstring(random_nonzero());
+    workspace(base/L"desk");std::cout<<"Workspace, profiles, UTC-free timers, bounded preview and microphone OK\n";
     database(base);
     {
         desktop::Store db(base/L"http");

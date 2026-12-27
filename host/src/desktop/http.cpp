@@ -171,10 +171,25 @@ bool Http::start(const std::wstring& url,std::string body,std::string token,Kind
     } catch(...) { cancel(); }
     wipe(token);wipe(body); return ok;
 }
-bool Http::ask(Store& store,const Settings& prefs,const std::string& text) try {
+std::string question_json(const Cloud& c,const std::string& text,const std::string& jpeg,
+    const std::vector<std::pair<std::string,std::string>>& history){
+    Json messages=Json::array();
+    for(auto& [q,a]:history){
+        messages.push_back({{"role","user"},{"content",q}});
+        messages.push_back({{"role","assistant"},{"content",a}});
+    }
+    Json content=text;
+    if(!jpeg.empty())content=Json::array({{{"type","text"},{"text",text}},
+        {{"type","image_url"},{"image_url",{{"url","data:image/jpeg;base64,"+jpeg}}}}});
+    messages.push_back({{"role","user"},{"content",std::move(content)}});
+    Json payload={{"model",c.model},{"max_tokens",96},{"stream",false},{"messages",std::move(messages)}};
+    return payload.dump();
+}
+bool Http::ask(Store& store,const Settings& prefs,const std::string& text,const std::string& jpeg,
+               const std::vector<std::pair<std::string,std::string>>& history) try {
     const auto& c=prefs.cloud;
     if(active() || !c.enabled || !safe_url(c.endpoint) || c.model.empty() || c.model.size()>128 ||
-       text.empty() || text.size()>1024) return false;
+       text.empty() || text.size()>1024 || jpeg.size()>420000 || history.size()>3) return false;
     auto key=store.unseal(prefs.scope(),"api");
     if(key.empty()) return false;
     std::string token(key.begin(),key.end());
@@ -185,10 +200,8 @@ bool Http::ask(Store& store,const Settings& prefs,const std::string& text) try {
         wipe(token);return false;
     }
     // Reserve the user-specified worst-case charge before dispatch, including
-    // failures. No automatic retry, no history, no tool calls or media.
-    Json payload={{"model",c.model},{"max_tokens",96},{"stream",false},
-        {"messages",Json::array({{{"role","user"},{"content",text}}})}};
-    return start(c.endpoint,payload.dump(),std::move(token));
+    // failures. The caller supplies only opted-in history or a reviewed still.
+    return start(c.endpoint,question_json(c,text,jpeg,history),std::move(token));
 } catch(const std::exception&) {
     // A locked credential vault or an invalid provider configuration must
     // leave the local command path usable and must never trigger a retry.

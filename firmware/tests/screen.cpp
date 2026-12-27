@@ -8,7 +8,7 @@
 
 using namespace device;
 namespace {
-constexpr int tile_w=screen_width+8, tile_h=screen_height+8, w=tile_w*4, h=tile_h*3;
+constexpr int tile_w=screen_width+8, tile_h=screen_height+8, w=tile_w*4, h=tile_h*7;
 std::vector<uint8_t> bmp(54+3*w*h,50);
 void write_preview() {
     auto* b=bmp.data();
@@ -71,7 +71,15 @@ int main() try {
     s.code=4258; render();
     s.code=-1; s.low=true; render();
     s.low=false; s.notice=true; render();
+    s={};s.minutes=850;s.mv=3920;s.link=Link::Cdc;s.mode=Mode::Home;
+    render(6000);render(13200);render(17000);
+    s.status=true;s.drops=2;s.reset=15;s.ip=0xc0a8016d;s.cpu=73;s.ram=68;render(500);
+    s.status=false;s.reset=0;s.drops=0;s.text.fill(0);
+    for(int i=1;i<=int(Look::Celebrate);++i){s.look=Look(i);render(876);}
+    CHECK(tile_index==28);
     write_preview();
+    s.look=Look::Normal;
+    s.status=false;
     s.notice=false; s.text[0]='\xe4'; s.text[1]=0;
     draw(c,s,500,f);
     CHECK(buffer.front()==0xa55a && buffer.back()==0xa55a);
@@ -79,5 +87,5 @@ int main() try {
     CHECK(!f.load(image) && !f.available());
     draw(c,s,500,f);
     CHECK(buffer.front()==0xa55a && buffer.back()==0xa55a);
-    std::cout<<"12 RGB565 views and font integrity OK"<<std::endl;
+    std::cout<<"28 RGB565 views and font integrity OK"<<std::endl;
 } catch (const std::exception& e) { std::cerr<<e.what()<<std::endl; return 1; }

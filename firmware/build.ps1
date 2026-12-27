@@ -9,11 +9,20 @@ param(
     [switch]$Qemu,
     [switch]$CameraCheck,
     [switch]$FirstBoard,
+    [ValidateSet("first","screen","camera","daily")][string]$Stage,
+    [string]$Measurements,
     [string]$BootstrapPython = "python.exe"
 )
 
 $ErrorActionPreference = 'Stop'
 if ($FirstBoard -and $TestOnly) { throw 'FirstBoard needs an IDF build. Use -Test instead of -TestOnly.' }
+if ($Stage -and ($FirstBoard -or $Menuconfig -or $Qemu -or $Test -or $TestOnly -or $CameraCheck)) {
+    throw 'Build one measured stage at a time, separately from the first-board checks.'
+}
+if ($Measurements) {
+    if (!$Stage) { throw 'Specify -Stage with -Measurements.' }
+    $Measurements=(Resolve-Path -LiteralPath $Measurements).Path
+}
 function Invoke-DeviceTool([string]$Program, [string[]]$Arguments) {
     & $Program @Arguments
     if ($LASTEXITCODE -ne 0) { throw "$Program exited with $LASTEXITCODE" }
@@ -60,11 +69,22 @@ try {
         if (!$env:IDF_PATH) { throw 'Run .\build.ps1 -Bootstrap, or export ESP-IDF 5.5.x first.' }
         $env:IDF_TARGET='esp32s3'
         $idf="$env:IDF_PATH\tools\idf.py"
+        if ($Stage) {
+            $stageArgs=@('tools/profiles.py',$Stage,'--idf',$idf)
+            if ($Measurements) { $stageArgs+=@('--record',$Measurements) }
+            Invoke-DeviceTool $py $stageArgs
+            return
+        }
+        if (!(Test-Path -LiteralPath 'build/config/sdkconfig.json') -or
+            (Get-Item -LiteralPath 'main/Kconfig.projbuild').LastWriteTimeUtc -gt (Get-Item -LiteralPath 'build/config/sdkconfig.json').LastWriteTimeUtc) {
+            Invoke-DeviceTool $py @($idf,'-B','build','reconfigure')
+        }
         if ($Menuconfig) { Invoke-DeviceTool $py @($idf,'-B','build','menuconfig') }
         Invoke-DeviceTool $py @($idf,'-B','build','build')
         Invoke-DeviceTool $py @('tools/check_image.py','build')
         if ($FirstBoard) {
             Invoke-DeviceTool $py @('tests/first_board.py','build')
+            Invoke-DeviceTool $py @('tools/profiles.py','first','--verify','build')
             $symbols=& xtensa-esp-elf-nm.exe 'build/RobotDevice.elf'
             if ($LASTEXITCODE -ne 0) { throw 'First-board ELF inspection failed' }
             if ($symbols -match '\s[Tt]\s(esp_camera_init|cam_take)$') {
@@ -76,6 +96,12 @@ try {
             # In a separate build tree only. No device or release settings are touched.
             $camArgs=@($idf,'-B','build-camera','-D',"SDKCONFIG=$PSScriptRoot\build-camera\sdkconfig",
                        '-D','SDKCONFIG_DEFAULTS=sdkconfig.defaults;tests/camera.defaults','build')
+            $camConfig='build-camera/config/sdkconfig.json'
+            if (!(Test-Path -LiteralPath $camConfig) -or
+                (Get-Item -LiteralPath 'main/Kconfig.projbuild').LastWriteTimeUtc -gt (Get-Item -LiteralPath $camConfig).LastWriteTimeUtc -or
+                (Get-Item -LiteralPath 'tests/camera.defaults').LastWriteTimeUtc -gt (Get-Item -LiteralPath $camConfig).LastWriteTimeUtc) {
+                Invoke-DeviceTool $py ($camArgs[0..($camArgs.Count-2)] + @('reconfigure'))
+            }
             Invoke-DeviceTool $py $camArgs
             Invoke-DeviceTool $py @('tools/check_image.py','build-camera')
             $symbols=& xtensa-esp-elf-nm.exe 'build-camera/RobotDevice.elf'

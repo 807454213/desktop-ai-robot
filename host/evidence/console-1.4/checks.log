@@ -1,0 +1,164 @@
+[RobotHost icon / 1.4.0 / 2026-12-27]
+1/11 Test  #1: voice_http_loopback ..............   Passed    1.35 sec
+2/11 Test  #2: cloud_codec_and_permissions ......   Passed    1.22 sec
+3/11 Test  #3: voice_device_core ................   Passed   22.95 sec
+4/11 Test  #4: lean_release .....................   Passed    7.98 sec
+5/11 Test  #5: speech_integration ...............   Passed   36.98 sec
+6/11 Test  #6: cloud_settings ...................   Passed    7.23 sec
+7/11 Test  #7: sapi_memory ......................   Passed    0.24 sec
+8/11 Test  #8: usb_handover .....................   Passed    4.27 sec
+9/11 Test  #9: core .............................   Passed    0.18 sec
+10/11 Test #10: loopback .........................   Passed   73.78 sec
+11/11 Test #11: inference ........................   Passed    5.85 sec
+100% tests passed, 0 tests failed out of 11
+Total Test time (real) = 162.05 sec
+PASS standalone: double click shows console, second launch reopens same process
+PASS console: navigation, resize, serial menu, meeting and home, question cancel, default off, both cancels, opt-in, saved key not read back, isolated office, delete/revoke, exit
+release-lean-1fps seconds=7.281 CPU=0.680% private_MiB(mean/last/max)=16.237/14.855/36.066 threads(last/max)=7/7 handles(first/last/max)=188/189/189 lifetime_peak_commit=38.758
+Actual cloud package: no captured audio requested when unconfigured, vision running, clean exit OK
+SpeechSim PASS (no provider request or physical speaker)
+RobotHost.exe SHA256 0091F09CD6222D41494CF60D9AFAF678CAE9109987C53E911E6A150D813F7EAA
+PASS local session, host/method/origin checks, offline trial blocked, filtered state
+PASS embedded RobotHost icon, native large and small handles, web logo and favicon
+PASS workbench, session protection, offline diagnostics, simulation, checks, rules, privacy, alerts and focus
+PASS web entry, native navigation, three modes, synchronized speaker, reload, edit protection, revocation, 4 widths
+PASS synthetic window: one frame, track stopped, cancel sends nothing, confirm sends once, tab switch clears preview
+PASS reproducible src/app/RobotHost.ico
+PASS reproducible src/web/robot-mark.png
+PASS Win32 resource match: 15 icon layers and brand PNG in WebFixture, portable, cloud and standalone builds
+PASS Win32 Shell extraction, sizes 16/20/24/32/48/64/256 on light and dark backgrounds
+
+[Earlier validation]
+[Blue theme / RobotHost 1.4.0 / 2026-12-27]
+1/11 Test  #1: voice_http_loopback ..............   Passed    0.71 sec
+2/11 Test  #2: cloud_codec_and_permissions ......   Passed    0.30 sec
+3/11 Test  #3: voice_device_core ................   Passed   21.67 sec
+4/11 Test  #4: lean_release .....................   Passed    7.90 sec
+5/11 Test  #5: speech_integration ...............   Passed   36.87 sec
+6/11 Test  #6: cloud_settings ...................   Passed    7.94 sec
+7/11 Test  #7: sapi_memory ......................   Passed    0.28 sec
+8/11 Test  #8: usb_handover .....................   Passed    4.27 sec
+9/11 Test  #9: core .............................   Passed    0.19 sec
+10/11 Test #10: loopback .........................   Passed   72.30 sec
+11/11 Test #11: inference ........................   Passed    2.07 sec
+100% tests passed, 0 tests failed out of 11
+Total Test time (real) = 154.51 sec
+PASS standalone: double click shows console, second launch reopens same process
+PASS console: navigation, resize, serial menu, meeting and home, question cancel, default off, both cancels, opt-in, saved key not read back, isolated office, delete/revoke, exit
+release-lean-1fps seconds=7.250 CPU=0.593% private_MiB(mean/last/max)=16.237/14.906/36.148 threads(last/max)=7/7 handles(first/last/max)=188/189/189 lifetime_peak_commit=39.391
+Actual cloud package: no captured audio requested when unconfigured, vision running, clean exit OK
+SpeechSim PASS (no provider request or physical speaker)
+RobotHost.exe SHA256 D9C4BF535819F1566DEE52C40BC9978C66F0E43B34ED943E6A5839D799CFF725
+PASS local session, host/method/origin checks, offline trial blocked, filtered state
+PASS workbench, session protection, offline diagnostics, simulation, checks, rules, privacy, alerts and focus
+PASS web entry, native navigation, three modes, synchronized speaker, reload, edit protection, revocation, 4 widths
+PASS theme: 1440/390/320/810, hover, selected mode, focus, switch, pure RGB/W/K
+Contrast scene=6.44 sceneHint=5.07 primary=5.77 hover=7.33 clock=12.64
+
+[Before the theme change]
+[RobotHost 1.4.0 Windows build and smoke test]
+1/11 Test  #1: voice_http_loopback ..............   Passed    0.71 sec
+2/11 Test  #2: cloud_codec_and_permissions ......   Passed    0.44 sec
+3/11 Test  #3: voice_device_core ................   Passed   21.59 sec
+4/11 Test  #4: lean_release .....................   Passed    8.00 sec
+5/11 Test  #5: speech_integration ...............   Passed   37.20 sec
+6/11 Test  #6: cloud_settings ...................   Passed    7.18 sec
+7/11 Test  #7: sapi_memory ......................   Passed    0.23 sec
+8/11 Test  #8: usb_handover .....................   Passed    4.25 sec
+9/11 Test  #9: core .............................   Passed    0.17 sec
+10/11 Test #10: loopback .........................   Passed   72.52 sec
+11/11 Test #11: inference ........................   Passed    1.89 sec
+100% tests passed, 0 tests failed out of 11
+Total Test time (real) = 154.20 sec
+PASS standalone: double click shows console, second launch reopens same process
+PASS console: navigation, resize, serial menu, meeting and home, question cancel, default off, both cancels, opt-in, saved key not read back, isolated office, delete/revoke, exit
+release-lean-1fps seconds=7.250 CPU=0.575% private_MiB(mean/last/max)=16.905/14.941/36.348 threads(last/max)=7/7 handles(first/last/max)=188/189/189 lifetime_peak_commit=38.828
+Actual cloud package: no captured audio requested when unconfigured, vision running, clean exit OK
+SpeechSim PASS (no provider request or physical speaker)
+RobotHost.exe SHA256 9D25FB1EB2B20BECF2FA23772AD8BD124471B4D66268C6007ED05459405352A0
+
+[RobotDevice 0.2.2 native test]
+1/14 Test  #1: screen ...........................   Passed    0.04 sec
+2/14 Test  #2: provisioning .....................   Passed    0.01 sec
+3/14 Test  #3: scenes ...........................   Passed    0.01 sec
+4/14 Test  #4: question .........................   Passed    0.01 sec
+5/14 Test  #5: framing ..........................   Passed    0.01 sec
+6/14 Test  #6: motion ...........................   Passed    0.01 sec
+7/14 Test  #7: handoff ..........................   Passed    0.01 sec
+8/14 Test  #8: privacy ..........................   Passed    0.01 sec
+9/14 Test  #9: offline ..........................   Passed    0.01 sec
+10/14 Test #10: media ............................   Passed    0.01 sec
+11/14 Test #11: playback .........................   Passed    0.01 sec
+12/14 Test #12: mutual_tls .......................   Passed    0.06 sec
+13/14 Test #13: usb_pair_handoff .................   Passed   12.13 sec
+14/14 Test #14: robot_host .......................   Passed   33.60 sec
+100% tests passed, 0 tests failed out of 14
+Total Test time (real) =  45.90 sec
+
+[ESP32-S3 build variants and virtual boot]
+ESP32-S3 OK. boot=13504, app=844000/3145728, assets=908226/1835008, 7 partitions. SHA256=c9e2de267a60007c2705a2d4ce0ad92eb82575bf7d413c7f811746dc3ade43ec
+Servo path mOhm / settle ms / BL percent / camera: 0 0 0 False
+First-board locks OK: BL=0, camera disabled, path=0, settle=0.
+First-board ELF has no camera capture driver.
+ESP32-S3 OK. boot=13504, app=866368/3145728, assets=908226/1835008, 7 partitions. SHA256=e5e635ab8286ce31017a4e8da238bbee8b89f535d540b27582d395f70f32273f
+Servo path mOhm / settle ms / BL percent / camera: 0 0 0 True
+Camera variant linked OK (compile check only).
+Virtual boot 1: app_main and 5 tasks, 121 control ticks, ADC unavailable, drives locked, audio initialized/idle
+Virtual boot 2: app_main and 5 tasks, 121 control ticks, ADC unavailable, drives locked, audio initialized/idle
+NVS keys and configuration survived restart without reprovisioning
+Virtual provisioning: firmware decoded an encrypted UTF-8 network profile, no radio
+Virtual provisioning: firmware decoded an encrypted UTF-8 network profile, no radio
+
+[QEMU playback]
+Synthetic CDC PLAY SHA256=123bcc8f626c7a1d2623af537ddbcaaab1766727f0c8f378a0ccf340a401abc4
+Virtual Xtensa, LEDC register image in RAM, manually clocked: PWM_REPLAY_PASS blocks=114 samples=36480 active=19573 min=29 max=228 checksum=c9b9f4c8
+
+[Win32 and Edge]
+PASS local session, host/method/origin checks, offline trial blocked, filtered state
+PASS workbench, session protection, offline diagnostics, simulation, checks, rules, privacy, alerts and focus
+PASS web entry, native navigation, three modes, synchronized speaker, reload, edit protection, revocation, 4 widths
+
+[Browser and synthetic media]
+PASS synthetic window: one frame, track stopped, cancel sends nothing, confirm sends once, tab switch clears preview
+
+[1.3.1 comparison runs]
+release-lean-1fps seconds=7.360 CPU=0.442% private_MiB(mean/last/max)=14.827/14.512/15.434 threads(last/max)=7/7 handles(first/last/max)=188/189/189 lifetime_peak_commit=39.238
+Actual cloud package: no captured audio requested when unconfigured, vision running, clean exit OK
+SpeechSim PASS (no provider request or physical speaker)
+release-lean-1fps seconds=7.329 CPU=0.569% private_MiB(mean/last/max)=14.703/14.875/15.469 threads(last/max)=7/7 handles(first/last/max)=188/189/189 lifetime_peak_commit=38.777
+Actual cloud package: no captured audio requested when unconfigured, vision running, clean exit OK
+SpeechSim PASS (no provider request or physical speaker)
+release-lean-1fps seconds=7.344 CPU=0.656% private_MiB(mean/last/max)=15.284/14.852/36.051 threads(last/max)=7/7 handles(first/last/max)=188/189/189 lifetime_peak_commit=38.801
+Actual cloud package: no captured audio requested when unconfigured, vision running, clean exit OK
+SpeechSim PASS (no provider request or physical speaker)
+
+[1.4.0 comparison runs]
+release-lean-1fps seconds=7.250 CPU=0.377% private_MiB(mean/last/max)=15.623/14.922/38.961 threads(last/max)=7/7 handles(first/last/max)=188/189/189 lifetime_peak_commit=39.301
+Actual cloud package: no captured audio requested when unconfigured, vision running, clean exit OK
+SpeechSim PASS (no provider request or physical speaker)
+release-lean-1fps seconds=7.234 CPU=0.360% private_MiB(mean/last/max)=15.569/14.930/36.441 threads(last/max)=7/7 handles(first/last/max)=188/189/189 lifetime_peak_commit=39.406
+Actual cloud package: no captured audio requested when unconfigured, vision running, clean exit OK
+SpeechSim PASS (no provider request or physical speaker)
+release-lean-1fps seconds=7.281 CPU=0.393% private_MiB(mean/last/max)=14.742/14.906/15.461 threads(last/max)=7/7 handles(first/last/max)=188/189/189 lifetime_peak_commit=39.258
+Actual cloud package: no captured audio requested when unconfigured, vision running, clean exit OK
+SpeechSim PASS (no provider request or physical speaker)
+
+[WebFixture 1.4.0 task page]
+PASS local session, host/method/origin checks, offline trial blocked, filtered state
+PASS workbench, session protection, offline diagnostics, simulation, checks, rules, privacy, alerts and focus
+WebFixture idle {"seconds":20.35,"maxThreads":15,"cpu":0.0128,"mib":17.422}
+WebFixture active {"seconds":20.373,"maxThreads":14,"cpu":0.0192,"mib":17.385}
+WebFixture idle-again {"seconds":20.357,"maxThreads":12,"cpu":0.0064,"mib":17.352}
+PASS web entry, native navigation, three modes, synchronized speaker, reload, edit protection, revocation, 4 widths
+
+[tools/check_r2_bom.py]
+PASS R2 BOM: P01R2 62 + P02R2 78 = 140 positions including SW1; 61 selections; J8 cap excluded.
+Order coverage OK. Incoming inspection and physical fit still required.
+
+[firmware/tests/first_board.py]
+First-board locks OK: BL=0, camera disabled, path=0, settle=0.
+
+[Packaging and PCB]
+PASS standalone matches tested binary
+PASS 8 ZIP members, embedded hashes, application binary
+PASS both R2 Gerbers unchanged

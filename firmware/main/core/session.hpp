@@ -1,5 +1,6 @@
 #pragma once
 #include "core/control.hpp"
+#include "../../../shared/update.hpp"
 
 namespace device {
 struct Reply {
@@ -15,6 +16,9 @@ class Session {
     Parser parser_;
     provisioning::Profile pending_wifi_;
     uint32_t wifi_seq_{};
+    upgrade::Receiver update_{};
+    std::array<uint8_t,517> block_{};
+    size_t block_size_{};
     Link link_;
     bool pair_, active_{}, sent_confirm_{}, commit_{};
     uint32_t gen_{}, rx_{}, tx_{};
@@ -34,6 +38,8 @@ public:
     bool header(Header& h, Type t, Ms now, size_t n);
     bool owns(const Control& t) const { return active_ && t.current(link_,gen_); }
     void drop(Control& target);
+    bool update_pending() const {return block_size_!=0;}
+    bool persist_update(bool (*write)(View));
     bool wifi_pending() const {return wifi_seq_!=0;}
     bool persist_wifi(bool (*save)(View));
     bool commit_pair() const { return commit_; }

@@ -27,7 +27,7 @@ bool Session::accept(Control& t, const Frame& f, Ms now) {
         rx_=f.seq;
         started_=last_=state_at_=now;
         prior_=t.snapshot();
-        if(link_==Link::Cdc && !pair_) prior_.bytes[0]|=WifiSetup;
+        if(link_==Link::Cdc && !pair_) {prior_.bytes[0]|=WifiSetup;prior_.bytes[1]=0xfe;}
         return enqueue({Type::Caps,8,prior_.bytes});
     }
     if (gen_!=f.gen || f.seq<=rx_) return true; // no liveness credit on replay
@@ -44,6 +44,22 @@ bool Session::accept(Control& t, const Frame& f, Ms now) {
     if (pair_) {
         commit_=f.type==Type::Event && sent_confirm_ && t.confirming();
         return commit_; // only a two-sided physical confirmation can persist a key
+    }
+    if(f.type==Type::Update){
+        if(link_!=Link::Cdc || !owns(t) || !t.usb() || t.low() || t.privacy() ||
+           t.preferences().mode==Mode::Meeting || wifi_pending() || block_size_ || !update_.accept(f.data))return false;
+        if(f.data[0]==upgrade::start)t.quiet_update();
+        std::copy(f.data.begin(),f.data.end(),block_.begin());block_size_=f.data.size();
+        return true;
+    }
+    if(update_.total)return false;
+    // Reserved unknown charge code 0xfe advertises USB diagnostics. Old hosts
+    // ignore byte 1 and never receive the new response without a request.
+    if (f.type==Type::Service) {
+        if(link_!=Link::Cdc || !owns(t) || !t.usb())return false;
+        Reply info{Type::Service,8,{0,2,3,t.panel_test(f.data[0],now)}};
+        put32(info.data.data()+4,t.address());
+        return enqueue(info);
     }
     if (f.type==Type::Wifi) {
         // Never provision over TCP, a pairing handshake or a probing USB connection.
@@ -66,6 +82,13 @@ bool Session::accept(Control& t, const Frame& f, Ms now) {
     Reply ack{Type::Ack,4};
     put32(ack.data.data(),f.seq);
     return enqueue(ack);
+}
+bool Session::persist_update(bool (*write)(View)) {
+    if(!block_size_ || !write || !write(View(block_).first(block_size_)))return false;
+    Reply r{Type::Update,5};
+    upgrade::tag(r.data.data(),block_[0],update_.offset);
+    block_size_=0;
+    return enqueue(r);
 }
 bool Session::persist_wifi(bool (*save)(View)) {
     if(!wifi_pending()) return false;
@@ -109,7 +132,7 @@ bool Session::next(Control& t, Reply& out, Ms now) {
         return true;
     }
     auto state=t.snapshot();
-    if(link_==Link::Cdc && !pair_) state.bytes[0]|=WifiSetup;
+    if(link_==Link::Cdc && !pair_) {state.bytes[0]|=WifiSetup;state.bytes[1]=0xfe;}
     if (state.bytes[0]!=prior_.bytes[0] || now-state_at_>=1000 ||
         (now-state_at_>=100 && !std::equal(state.bytes.begin()+4,state.bytes.end(),prior_.bytes.begin()+4))) {
         state_at_=now;

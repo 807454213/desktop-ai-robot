@@ -75,6 +75,18 @@ void Mailbox::discard() {
     for (auto& slot:images_) slot.clear();
     for (auto& a:audio_) a.data.fill(0);
 }
+void Vad::condition(Pcm& data) {
+    // Level a voiced packet only. At most +6 dB, never amplify quiet tails.
+    unsigned peak=0;
+    for(unsigned i=0;i<data.size();i+=2)
+        peak=std::max(peak,unsigned(std::abs(int(int16_t(u16(&data[i]))))));
+    unsigned target=peak<600 ? 32768u : std::clamp(24000u*32768/peak,16384u,65536u);
+    gain_=target<gain_?target:std::min(target,gain_+1024);
+    for(unsigned i=0;i<data.size();i+=2){
+        int sample=int16_t(u16(&data[i]));
+        put16(&data[i],uint16_t(std::clamp(sample*int(gain_)/32768,-32768,32767)));
+    }
+}
 bool Vad::accept(View b) {
     if (b.size()!=pcm_length) return false;
     int64_t sum=0, energy=0;
@@ -84,7 +96,10 @@ bool Vad::accept(View b) {
         energy+=v*v;
     }
     constexpr int n=pcm_length/2;
-    if (energy-sum*sum/n>=n*180*180) hang_=25; // RMS gate, 500 ms hangover
+    const auto power=unsigned((energy-sum*sum/n)/n);
+    if(!hang_ && power<180*180)floor_=(floor_*7+power)/8;
+    const unsigned threshold=std::max(180u*180u,floor_*2);
+    if(power>=threshold)hang_=25; // RMS gate, 500 ms hangover
     if (!hang_) return false;
     --hang_;
     return true;

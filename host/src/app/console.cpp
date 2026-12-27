@@ -21,6 +21,7 @@ struct View {
     Artwork art;
     std::wstring last;
     HFONT font{};
+    HICON smallIcon{},largeIcon{};
     HWND hover{};
     int page=IDC_OVERVIEW;
     float z=1,W=0,H=0,rail=0;
@@ -30,7 +31,24 @@ struct View {
         :w(win),kind(id),data(s),status(t),art(id==IDD_SETTINGS),last(t) {
         owner=IsWindowEnabled(GetDlgItem(w,IDC_FORGET))!=FALSE;
     }
-    ~View(){if(font)DeleteObject(font);}
+    ~View(){
+        if(font)DeleteObject(font);
+        if(smallIcon)DestroyIcon(smallIcon);
+        if(largeIcon)DestroyIcon(largeIcon);
+    }
+    void refreshIcons(UINT dpi) {
+        auto load=[&](HICON& owned,int slot,int metric) {
+            HICON next{};
+            int size=GetSystemMetricsForDpi(metric,dpi);
+            if(FAILED(LoadIconWithScaleDown(GetModuleHandleW(nullptr),MAKEINTRESOURCEW(IDI_ROBOTHOST),
+                                           size,size,&next)))return;
+            SendMessageW(w,WM_SETICON,slot,LPARAM(next));
+            if(owned)DestroyIcon(owned);
+            owned=next;
+        };
+        load(smallIcon,ICON_SMALL,SM_CXSMICON);
+        load(largeIcon,ICON_BIG,SM_CXICON);
+    }
     bool main()const{return kind==IDD_SETTINGS;}
     float scale()const {
         MONITORINFO m{sizeof(m)};
@@ -64,10 +82,10 @@ struct View {
     void field(Canvas* c,int id,Box b) {
         if(!c){positions[id]={b.x+12,b.y+(b.h-23)/2+1,b.w-24,23};return;}
         bool active=GetFocus()==GetDlgItem(w,id);
-        c->fill(b,paper,9,active?accent:0xcbd6da,active?1.6f:1.f);
+        c->fill(b,paper,9,active?accent:0xc5d3e6,active?1.6f:1.f);
     }
     void card(Canvas& c,Box b) {
-        c.fill({b.x,b.y+2,b.w,b.h},0xeef1f2,17);
+        c.fill({b.x,b.y+2,b.w,b.h},0xeaf0f8,17);
         c.fill(b,paper,17,line);
     }
     const wchar_t* mode() const {
@@ -211,13 +229,13 @@ void View::arrange(Canvas* c) {
     put(ID_EXIT,{nx,H-58,nw,40});
     if(c) {
         c->fill({0,0,rail,H},paper);c->fill({rail-1,0,1,H},line);
-        c->logo(compact?(rail-38)/2:24,26);
+        art.logo(*c,compact?(rail-44)/2:21,23);
         if(!compact) {
             c->text(L"RobotHost",{73,23,rail-75,42},22,ink,true,StringAlignmentNear,true);
             c->text(L"工作区",{30,86,130,27},13,muted,true);
             c->text(L"云服务",{30,304,130,27},13,muted,true);
             c->fill({22,H-94,rail-44,1},line);
-            c->text(L"RobotHost   /   1.3.1",{28,H-77,rail-34,24},14,muted,true,StringAlignmentNear,true);
+            c->text(L"RobotHost   /   1.5.0",{28,H-77,rail-34,24},14,muted,true,StringAlignmentNear,true);
             
         } else {
             c->fill({18,307,rail-36,1},line);
@@ -238,9 +256,9 @@ void View::arrange(Canvas* c) {
                 connected?L"设备已就绪，可调整本机偏好。":
                 status==L"隐私保护已开启"?L"请检查机身隐私开关。":L"请检查本机配置并重启上位机。";
             c->dot(a+6,mid-76,5,connected?accent:0xd67e37);
-            c->text(L"F2R    /    桌面机器人",{a+21,mid-90,tw-20,28},14,0x37615d,true);
+            c->text(L"F2R    /    桌面机器人",{a+21,mid-90,tw-20,28},14,0x2d5489,true);
             c->text(status,{a-1,mid-58,tw,54},width<670?30.f:36.f,ink,true);
-            c->text(state,{a,mid-1,tw,28},15,0x395961);
+            c->text(state,{a,mid-1,tw,28},15,0x364f72);
         }
         put(IDC_CONNECT,{a,mid+48,139,42});
         float row=y+hero+gap, ch=h-hero-gap, cw=(width-gap)/2;
@@ -327,9 +345,9 @@ void View::paintButton(Canvas& c,HWND control,float width,float height) {
         c.text(s,{left+32,0,width-left-33,height},15,fg);
     } else if(nav) {
         Ink fg=id==page?paper:hot?accent:muted;
-        c.fill(bounds,id==page?ink:hot?mint:paper,11);
+        c.fill(bounds,id==page?0x163e87:hot?tint:paper,11);
         float left=compact?9.f:16.f;
-        c.icon(id,left,m-10,id==page?0x86f1d2:fg);
+        c.icon(id,left,m-10,id==page?sky:fg);
         c.text(s,{left+32,0,width-left-33,height},15,fg,id==page);
         if(!compact && (id==IDC_SPEECH || id==IDC_CLOUD)) {
             c.stroke(width-30,m+4,width-22,m-4,quiet);c.stroke(width-29,m-4,width-22,m-4,quiet);
@@ -337,38 +355,38 @@ void View::paintButton(Canvas& c,HWND control,float width,float height) {
         }
     } else if(toggle) {
         float x=width-47;
-        c.fill({x,m-12,44,24},!enabled?0xe0e5e8:on?hot?0x066559:accent:hot?quiet:0xb6c2c8,12);
+        c.fill({x,m-12,44,24},!enabled?0xe0e7f0:on?hot?accentHot:accent:hot?quiet:0xaebed3,12);
         c.dot(x+(on?32:12),m,9,paper);
     } else if(remove) {
         Ink fg=enabled?0xa33c39:quiet;
-        c.fill({2,m-8,16,16},on?fg:paper,4,on||hot?fg:0xc5d0d5);
+        c.fill({2,m-8,16,16},on?fg:paper,4,on||hot?fg:0xc5d3e6);
         if(on){c.stroke(5,m,9,m+4,paper);c.stroke(9,m+4,15,m-4,paper);}
         c.text(s,{27,0,width-27,height},14,fg);
     } else if(id==ID_WEB) {
-        c.fill(bounds,hot?0x04675e:accent,11);
+        c.fill(bounds,hot?accentHot:accent,11);
         c.text(s,{14,0,width-42,height},15,paper,true);
         c.stroke(width-31,m+5,width-21,m-5,paper);
         c.stroke(width-30,m-5,width-21,m-5,paper);c.stroke(width-21,m-5,width-21,m+4,paper);
     } else if(id==IDC_SCENE) {
-        c.fill(bounds,hot?mint:paper,12,line);
+        c.fill(bounds,hot?tint:paper,12,line);
         c.icon(data.mode==Mode::Home?IDC_SCENE:IDC_DEVICE,13,m-10,accent);
         c.text(mode(),{42,0,78,height},15,ink,true);
         c.stroke(width-26,m-2,width-22,m+2,muted);c.stroke(width-22,m+2,width-18,m-2,muted);
     } else if(id==IDC_CONNECT) {
-        c.g.Clear(color(0xdff3ed));
-        c.fill(bounds,down?0x0c4743:hot?0x25505b:ink,11);
+        c.g.Clear(color(bannerTint));
+        c.fill(bounds,down?0x0f2652:hot?0x1c509a:0x163e87,11);
         c.text(s,{18,0,width-50,height},15,paper,true);
-        c.icon(id,width-37,m-10,0xa4f4de);
+        c.icon(id,width-37,m-10,sky);
     } else {
         bool primary=id==IDOK || id==IDC_PAIR;
-        Ink base=primary?down?0x04493f:hot?0x04675e:accent:!enabled?pale:hot?mint:paper;
+        Ink base=primary?down?accentDown:hot?accentHot:accent:!enabled?pale:hot?tint:paper;
         c.fill(bounds,base,10,primary?base:hot&&enabled?accent:line);
         c.text(s,bounds,15,!enabled?quiet:primary?paper:id==IDC_FORGET?0xa33c39:ink,
             primary || id==IDC_ENROLL,StringAlignmentCenter);
     }
     if(focus) {
         GraphicsPath path;rounded(path,{2,2,width-4,height-4},9);
-        Pen ring(color(id==page || id==IDOK || id==IDC_CONNECT || id==IDC_PAIR?0x84f7d4:accent),1.5f);
+        Pen ring(color(id==page || id==IDOK || id==IDC_CONNECT || id==IDC_PAIR || id==ID_WEB?sky:accent),1.5f);
         ring.SetDashStyle(DashStyleDot);c.g.DrawPath(&ring,&path);
     }
 }
@@ -446,12 +464,12 @@ LRESULT CALLBACK surface(HWND window,UINT msg,WPARAM wp,LPARAM lp,UINT_PTR,DWORD
     case WM_SIZE:v.layout();return 0;
     case WM_DPICHANGED:{
         auto r=*reinterpret_cast<RECT*>(lp);
-        v.z=v.scale();v.resizeFont();
+        v.z=v.scale();v.resizeFont();v.refreshIcons(LOWORD(wp));
         SetWindowPos(window,nullptr,r.left,r.top,r.right-r.left,r.bottom-r.top,SWP_NOACTIVATE|SWP_NOZORDER);
         v.layout();return 0;
     }
     case WM_CTLCOLOREDIT:
-        SetTextColor(HDC(wp),RGB(20,43,52));SetBkColor(HDC(wp),RGB(255,255,255));
+        SetTextColor(HDC(wp),RGB(18,40,73));SetBkColor(HDC(wp),RGB(255,255,255));
         return LRESULT(GetStockObject(WHITE_BRUSH));
     case WM_TIMER:
         if(wp==refreshTimer && v.status!=v.last){
@@ -483,6 +501,7 @@ LRESULT CALLBACK surface(HWND window,UINT msg,WPARAM wp,LPARAM lp,UINT_PTR,DWORD
 }
 void View::start() {
     z=scale();
+    refreshIcons(GetDpiForWindow(w));
     if(main())SetDlgItemTextW(w,IDC_SCENE,mode());
     SetDialogDpiChangeBehavior(w,DDC_DISABLE_ALL,DDC_DISABLE_ALL);
     for(int id:fields)if(auto e=GetDlgItem(w,id)) {

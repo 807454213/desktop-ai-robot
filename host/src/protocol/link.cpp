@@ -44,6 +44,10 @@ struct Link::Channel {
                     }
                     return;
                 }
+                if(f.type==Type::Update && (!active || pairing || tls.kind()!=Kind::Cdc || f.data.size()!=5))
+                    throw Error("unexpected update reply");
+                if(f.type==Type::Service && (!active || pairing || tls.kind()!=Kind::Cdc || f.data.size()!=8 ||
+                    caps.data.size()!=8 || caps.data[1]!=0xfe))throw Error("unexpected service reply");
                 if(f.type==Type::Wifi) throw Error("unexpected Wi-Fi profile");
                 if(f.type==Type::Play) throw Error("wrong playback direction");
                 if(f.type==Type::Error) throw Error("peer error");

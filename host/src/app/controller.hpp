@@ -6,7 +6,7 @@
 namespace robot {
 inline constexpr UINT wm_notice=WM_APP+27;
 enum class Notice : unsigned { Offline, Wifi, Usb, PairCode, Paired, PairFailed, Enrolled,
-                               EnrollFailed, Privacy, Muted, Failure, Degraded, SpeakerUnavailable, CloudSpeech, ModelError, WifiSaved, WifiFailed };
+                               EnrollFailed, Privacy, Muted, Failure, Degraded, SpeakerUnavailable, CloudSpeech, ModelError, WifiSaved, WifiFailed, Discovered };
 enum class Action : unsigned { Reload, Lock, Unlock, Suspend, Wake, Pair, Approve, CancelPair, Enroll, TestSpeaker, WifiSetup, Stop, Quit };
 
 class Controller {

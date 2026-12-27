@@ -29,7 +29,6 @@ bool confirm(HWND wnd,const wchar_t* msg) {
 bool checked(HWND d,int id) {return IsDlgButtonChecked(d,id)==BST_CHECKED;}
 void check(HWND d,int id,bool enabled) {CheckDlgButton(d,id,enabled?BST_CHECKED:BST_UNCHECKED);}
 struct Editor {
-    HICON icon;
     Controller& control;
     desktop::Store& store;
     desktop::Settings data;
@@ -41,8 +40,8 @@ struct Editor {
         EnableWindow(GetDlgItem(w,ID_SPEAKER),data.mode==Mode::Home && data.tts && checked(w,IDC_TTS));
     }
     bool key_changed=false,forget=false;
-    Editor(HICON i,desktop::Store& db,Controller& controller,const std::wstring& state)
-        :icon(i),control(controller),store(db),data(db.settings()),status(state){}
+    Editor(desktop::Store& db,Controller& controller,const std::wstring& state)
+        :control(controller),store(db),data(db.settings()),status(state){}
     ~Editor(){wipe(key);wipe(voice_key);}
     bool has_key() const {return key_changed?!key.empty():store.has(data.scope(),"api");}
     bool has_voice_key() const {return voice_changed?!voice_key.empty():store.has(data.scope(),"speech.api");}
@@ -154,7 +153,6 @@ struct Editor {
         data.cloud=std::move(c); return true;
     }
     void init(HWND w) {
-        SendMessageW(w,WM_SETICON,ICON_SMALL,LPARAM(icon));
         SendDlgItemMessageW(w,IDC_COM,EM_SETCUEBANNER,TRUE,LPARAM(L"例如 3"));
         auto label=std::wstring(data.office_profile?L"办公室":L"家庭")+L"   ·   "+status;
         SetDlgItemTextW(w,IDC_PROFILE,label.c_str());
@@ -273,7 +271,8 @@ INT_PTR CALLBACK wifi_proc(HWND w,UINT msg,WPARAM wp,LPARAM lp) try {
     if(secret.size()>63 || std::any_of(secret.begin(),secret.end(),[](wchar_t c){return c<32 || c>126;})) {
         info(w,L"密码须为 8–63 个可打印 ASCII 字符。");return TRUE;
     }
-    scrub.pass.assign(secret.begin(),secret.end());
+    scrub.pass.reserve(secret.size());
+    for(wchar_t ch:secret)scrub.pass.push_back(static_cast<char>(ch));
     auto record=std::make_unique<provisioning::Profile>();
     if(!record->assign(uint8_t(slot),ssid,scrub.pass)) {
         info(w,L"网络名称须为 1–32 个 UTF-8 字节，密码须为 8–63 个可打印 ASCII 字符。");
@@ -336,9 +335,9 @@ void sync_editor(HWND dialog) {
     editor->init(dialog);
     console::synced(dialog);
 }
-void settings_dialog(HWND parent,HICON icon,desktop::Store& db,Controller& control,const std::wstring& status) {
+void settings_dialog(HWND parent,desktop::Store& db,Controller& control,const std::wstring& status) {
     for(;;) {
-        Editor edit(icon,db,control,status);
+        Editor edit(db,control,status);
         auto result=DialogBoxParamW(GetModuleHandleW(nullptr),MAKEINTRESOURCEW(IDD_SETTINGS),parent,settings_proc,LPARAM(&edit));
         if(result==-1) throw std::runtime_error("settings dialog unavailable");
         if(result==IDCANCEL || result==0) return;

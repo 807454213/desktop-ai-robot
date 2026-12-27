@@ -4,9 +4,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>RobotHost · 日常控制台</title>
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%23132f32'/%3E%3Crect x='5' y='9' width='22' height='15' rx='6' fill='%2399f4d3'/%3E%3Cpath stroke='%23132f32' stroke-width='3' stroke-linecap='round' d='M12 15v4m8-4v4'/%3E%3C/svg%3E">
+<link rel="icon" type="image/png" href="/robot-mark.png">
 <link rel="stylesheet" href="/ui.css">
+<link rel="stylesheet" href="/desk.css">
 <script defer src="/app.js"></script>
+<script defer src="/desk.js"></script>
 </head>
 <body>
 <svg xmlns="http://www.w3.org/2000/svg" class="defs" aria-hidden="true">
@@ -25,13 +27,15 @@
  <symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14M5 19 19 5"/></symbol>
 </svg>
 <header><div class="wrap bar">
-  <div class="brand"><span class="logo"><i></i></span>RobotHost</div>
+  <div class="brand"><img class="logo" src="/robot-mark.png" width="44" height="44" alt="">RobotHost</div>
   <span class="subtitle">日常控制台</span>
   <span class="service" id="service">连接中</span>
   <button class="native" data-api="native"><svg><use href="#monitor"/></svg>原生控制台<svg><use href="#arrow"/></svg></button>
 </div></header>
 <main class="wrap">
  <aside id="banner" role="status" hidden></aside>
+ <nav id="tabs" aria-label="工作区"><button data-tab="home" aria-current="page">总览</button><button data-tab="lab">调试台</button><button data-tab="activity">任务</button><button data-tab="automation">自动化</button><button data-tab="assist">看屏问答</button></nav>
+ <div id="overview">
  <section class="dashboard">
   <div class="hero">
     <div class="halo" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -74,7 +78,145 @@
     <dl><dt>隐私开关</dt><dd id="privacy">—</dd><dt>主人识别</dt><dd id="owner">—</dd><dt>云端问答</dt><dd id="questions">—</dd></dl>
   </article>
  </section>
- <footer><span>RobotHost &nbsp; 1.3.1</span><span>仅本机访问</span></footer>
+ </div>
+ <section id="work" hidden>
+  <div class="heading"><div><h1 id="pageName"></h1><p id="pageDesc"></p></div><span id="workMode"></span></div>
+  <div class="panel cover" id="workPause" hidden><h2>工作台已暂停</h2><p>会议模式和机身隐私开关会停止采集与提醒。恢复后可继续使用。</p></div>
+  <div id="workPages" hidden>
+   <div id="lab" class="page" hidden>
+    <div class="two">
+     <article class="studio panel">
+      <div class="line"><h2>虚拟机器人</h2><span class="badge">仅模拟</span></div>
+      <div id="stage"><div class="bench"><div class="base"></div><div id="bot"><div id="display" data-mood="3"><i></i><i></i><b></b></div></div></div></div>
+      <div class="strip" id="moods"></div>
+      <div class="ranges"><label>左右 <input type="range" id="yaw" min="-60" max="60" value="0"><output id="yawVal">0°</output></label><label>俯仰 <input type="range" id="pitch" min="-20" max="30" value="0"><output id="pitchVal">0°</output></label></div>
+      <div class="line"><button class="lite" id="center">恢复居中</button><select id="pattern" aria-label="虚拟屏幕测试"><option value="">正常表情</option><option value="red">红色测试</option><option value="green">绿色测试</option><option value="blue">蓝色测试</option><option value="white">白色测试</option><option value="black">黑色测试</option><option value="grid">边界网格</option></select></div>
+      <button class="lite" id="panelTest" disabled>向 USB 真机发送测试图 · 5 秒</button>
+     </article>
+     <article class="panel module">
+      <div class="line"><h2>实时诊断</h2><span class="badge" id="boardLink">等待设备</span></div>
+      <div class="stats">
+       <div><small>上位机 CPU</small><strong id="procCPU">—</strong></div>
+       <div><small>私有内存</small><strong id="procRAM">—</strong></div>
+       <div><small>RUN 电压</small><strong id="voltage">—</strong></div>
+       <div><small>设备报告角度</small><strong id="angles">—</strong></div>
+      </div>
+      <dl class="facts"><dt>机身固件</dt><dd id="fw">—</dd><dt>运行时间</dt><dd id="elapsed">—</dd><dt>资源降级</dt><dd id="level">—</dd><dt>最近状态帧</dt><dd id="age">—</dd><dt>扬声器</dt><dd id="speaker">—</dd></dl>
+      <p>更新应用时，请用已配对的 USB 连接，关闭原生设置窗口后从托盘菜单选择「USB 固件升级」。</p>
+      <small id="health"></small>
+      <div class="actions"><button class="solid" id="exportLog">导出诊断</button><button class="lite" id="connectLab">连接设置</button></div>
+     </article>
+    </div>
+    <div class="two after">
+     <article class="panel module">
+      <div class="line"><h2>音视频检查</h2><button class="lite" id="stopMedia">停止并清除</button></div>
+      <div class="feed"><img id="photo" alt="设备实时画面" hidden><p id="feedNote">连接设备后，可短时查看机身画面</p></div>
+      <div class="line"><span>麦克风峰值</span><span id="peakVal">—</span></div>
+      <progress id="peak" max="32768" value="0"></progress>
+      <div class="actions"><button class="lite" id="preview">预览 30 秒</button><button class="lite" id="mic">测试麦克风</button><button class="lite" id="listen">本机回放</button><button class="lite" id="trySpeaker">机身试播</button></div>
+      <p id="micHint">麦克风测试期间长按机身键，最多录 5 秒，不做云端识别。机身试播沿用当前授权。</p>
+     </article>
+     <article class="panel module">
+      <div class="line"><h2>首板检查</h2><span id="stepCount" class="badge"></span></div>
+      <a class="kitLink" href="/assembly.html" target="_blank" rel="noreferrer">打开双板焊接图与整机装配台 ↗</a>
+      <p>首板背光关闭，无法核对配对短码。核实屏幕并构建亮屏版后，USB 供电、未连接且已退出配对时，长按机身键查看六幅测试图。此处记录不会解锁设备。</p>
+      <div id="steps"></div>
+      <div class="actions"><button class="solid" id="saveSteps">保存记录</button><button class="lite" id="exportSteps">导出检查表</button></div>
+     </article>
+    </div>
+    <details class="panel module after" id="calibration">
+     <summary>舵机离线校准计算</summary>
+     <p>按当前固件的脉宽公式换算上方虚拟角度。只导出校准草稿，不改变固件或发出动作。</p>
+     <div class="fields">
+      <label>水平中位 · μs<input type="number" id="panCenter" value="1500" step="1" min="1400" max="1600"></label>
+      <label>俯仰中位 · μs<input type="number" id="tiltCenter" value="1500" step="1" min="1400" max="1600"></label>
+      <label>水平方向<select id="panSign"><option value="1">正向</option><option value="-1">反向</option></select></label>
+      <label>俯仰方向<select id="tiltSign"><option value="1">正向</option><option value="-1">反向</option></select></label>
+     </div>
+     <div class="line"><strong id="pulse"></strong><button class="lite" id="saveCal">导出校准草稿</button></div>
+    </details>
+   </div>
+   <div id="automation" class="page" hidden>
+    <div class="two">
+     <article class="panel module">
+      <div class="line"><h2>日常偏好</h2><button class="solid" id="saveConfig">保存设置</button></div>
+      <div class="fields">
+       <label>性格<select id="style"><option>自然</option><option>安静</option><option>活泼</option><option>专业</option></select></label>
+       <label>连续用电脑提醒<select id="rest"><option value="0">关闭</option><option value="20">20 分钟</option><option value="30">30 分钟</option><option value="45">45 分钟</option><option value="60">60 分钟</option></select></label>
+       <label>免打扰至早上 7 点<select id="quiet"><option value="-1">不启用</option><option value="20">20 点起</option><option value="21">21 点起</option><option value="22">22 点起</option><option value="23">23 点起</option></select></label>
+       <label>切到办公静音的网络<input id="network" placeholder="Windows 网络名称" maxlength="32"></label>
+      </div>
+      <label class="field">任务栏闪烁提醒<input id="app" placeholder="应用进程名，例如 WeChat.exe" maxlength="48"></label>
+      <div id="switches"></div>
+      <p>网络匹配只切到静音，离开后不会自动恢复外放。仅匹配窗口提醒，不读取消息正文。</p>
+     </article>
+     <div class="stack">
+      <article class="panel module">
+       <div class="line"><h2>事件规则</h2><span class="badge" id="saved">当前场景</span></div>
+       <label class="field">发生事件时<select id="trigger"></select></label>
+       <div class="fields">
+        <label>执行方式<select id="effect"><option>忽略</option><option>仅电脑提醒</option><option>电脑和机身显示</option><option>显示并请求播报</option></select></label>
+        <label>机身表情<select id="expression"></select></label>
+       </div>
+       <label class="field">提醒内容<input id="custom" maxlength="24" placeholder="留空使用默认文案"></label>
+       <div class="actions"><button class="solid" id="saveRule">保存规则</button><button class="lite" id="testRule">测试已保存规则</button></div>
+       <p>播报还需家庭模式和机身外放授权。使用云端合成时会消耗额度。安静性格仅显示。</p>
+      </article>
+      <article class="panel module"><h2>备份与恢复</h2><p>仅备份本场景的偏好与规则。不会导出凭据、配对身份或人脸信息。</p>
+       <div class="actions"><button class="lite" id="backup">导出配置</button><button class="lite" id="importPreview">导入预览</button><input type="file" id="configFile" accept=".json" hidden></div>
+      </article>
+     </div>
+    </div>
+   </div>
+   <div id="activity" class="page" hidden>
+    <div class="two">
+     <article class="panel module">
+      <div class="line"><h2>最近提醒</h2><button class="lite" id="clearLog">清空</button></div>
+      <div id="events"></div><p>最近 30 条仅保存在内存。切换场景时会清空。</p>
+     </article>
+     <div class="stack">
+      <article class="panel module focusBlock"><div class="line"><h2>专注计时</h2><span class="badge">电脑端</span></div>
+       <strong id="clockFocus">25:00</strong><div class="actions"><select id="duration" aria-label="专注时长"><option value="25">25 分钟</option><option value="45">45 分钟</option><option value="60">60 分钟</option><option value="5">休息 5 分钟</option></select><button class="solid" id="startFocus">开始专注</button></div>
+      </article>
+      <article class="panel module">
+       <h2>等待任务完成</h2>
+       <label class="field">进程 ID<input inputmode="numeric" type="number" min="1" id="pid" placeholder="从任务管理器查看 PID"></label>
+       <label class="field">任务备注<input id="watchLabel" maxlength="14" placeholder="选填，最多同时等待 8 个进程"></label>
+       <div id="taskList"></div><small id="summary"></small>
+       <div class="actions"><button class="lite" id="watchProcess">等待进程结束</button><button class="lite" id="addWatch" hidden>添加任务</button><button class="lite" id="watchFolder">选择文件夹</button></div>
+       <p>只提醒一次，可分别等待进程退出或本地目录新增文件。切换场景自动取消。</p>
+      </article>
+      <article class="panel module">
+       <div class="line"><h2>本地任务接入</h2><span id="bridgeState" class="badge"></span></div>
+       <p>开启后，用 <code>RobotHost.exe --task build 45</code> 上报进度。将 45 换成 waiting、done、failed 或 cancel 可更新或结束同名任务。</p>
+       <p>将命令添加至 Codex 通知钩子、编译脚本或打印任务。上位机需保持运行。</p>
+       <select id="sampleType" aria-label="通知示例"></select><code id="example"></code>
+       <div class="actions"><button class="lite" id="copyExample">复制命令</button><button class="lite" id="openRules">设置提醒规则</button></div>
+      </article>
+     </div>
+    </div>
+   </div>
+   <div id="assist" class="page" hidden>
+    <div class="two">
+     <article class="panel module">
+      <div class="line"><h2>看屏提问</h2><span class="badge">单次分享</span></div>
+      <div class="feed capture"><img id="still" alt="待确认的单帧截图" hidden><p id="stillNote">选择窗口后只截取一帧，可先预览再发送。</p></div>
+      <div class="actions"><button class="lite" id="share">选择窗口</button><button class="lite" id="removeStill">移除图片</button></div>
+      <textarea id="question" maxlength="240" rows="3" placeholder="想了解窗口里的哪些内容？也可以只发文字。"></textarea>
+      <button class="solid" id="sendQuestion">确认发送给已配置的模型</button>
+      <p id="askHint"></p>
+     </article>
+     <article class="panel module"><h2>本次回答</h2><p id="answer"></p>
+      <button id="forget" class="lite">清除此页内容</button>
+      <h3>使用说明</h3>
+      <p>请先在原生窗口授权问答，并在自动化中开启网页提问。图片需要支持视觉输入的模型，发送前请核对预览并避开敏感窗口。沿用当前问答预算。</p>
+      <p>语音追问需单独开启。每次仍须使用主动提问手势，最多附带前三轮文字，两分钟后失效。这里的截图不会带入语音上下文。</p>
+     </article>
+    </div>
+   </div>
+  </div>
+ </section>
+ <footer><span>RobotHost &nbsp; 1.5.0</span><span>仅本机访问</span></footer>
 </main>
 <dialog id="info" aria-labelledby="model">
  <button id="dismiss" class="square" aria-label="关闭"><svg><use href="#close"/></svg></button>

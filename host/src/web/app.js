@@ -26,6 +26,7 @@ function dateTime() {
   $('greet').textContent = h < 6 ? '夜深了' : h < 12 ? '早上好' : h < 14 ? '中午好' : h < 18 ? '下午好' : '晚上好';
 }
 function render() {
+  window.dispatchEvent(new Event('robot-state'));
   const s = current;
   const active = !!s && live;
   const home = active && s.mode === 0;
@@ -130,6 +131,8 @@ dateTime();
 setInterval(dateTime, 15000);
 if (token) {
   request();
-  setInterval(() => { if (!document.hidden) request(); }, 2500);
+  setInterval(() => {
+    if (!document.hidden && (!live || !$('overview').hidden)) request();
+  }, 2500);
   document.addEventListener('visibilitychange', () => {if (!document.hidden) request();});
 } else render();

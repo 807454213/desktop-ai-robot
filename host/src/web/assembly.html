@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>R2 装配台 · RobotHost</title>
+<link rel="stylesheet" href="assembly.css">
+<script defer src="boards.js"></script><script defer src="assembly.js"></script>
+</head>
+<body>
+<header><div class="bar"><strong><i></i>RobotHost <span> / 装配台</span></strong>
+<nav><button data-page="board">双板焊接</button><button data-page="model">整机装配</button><button data-page="check">首板实测</button></nav>
+<div class="tools"><button id="load">导入</button><input type="file" id="json" accept=".json" hidden><button id="save" class="solid">导出记录</button></div></div></header>
+<main>
+<section id="board">
+<div class="heading"><div><small>01 &nbsp; / &nbsp; R2 · PCB</small><h1>双板焊接</h1></div><div class="counter"><b id="count"></b><progress id="progress" max="140"></progress></div></div>
+<div class="toolbar"><div class="group"><button data-pcb="1">P02 底板</button><button data-pcb="0">P01 头板</button></div>
+<div class="group"><button data-side="T">正面</button><button data-side="B">背面</button></div>
+<select id="filter" aria-label="筛选"><option value="all">全部位号</option><option value="todo">待装件</option><option value="ok">已装件</option><option value="first">U7 先测组</option><option value="net">接线与测试点</option><option value="aux">板上焊点与不装件</option></select>
+<input id="search" type="search" placeholder="搜索位号、型号、网络" aria-label="搜索两板"></div>
+<div class="split">
+<div class="sheet"><div class="line"><b id="title"></b><div class="tools"><button id="out" aria-label="缩小">−</button><button id="fit">全板</button><button id="in" aria-label="放大">＋</button></div></div>
+<canvas id="map" aria-label="实际焊盘坐标，滚轮缩放，拖动平移"></canvas>
+<div class="legend"><span>● 选中</span><span>◆ 同料</span><span>● 已装</span><span>◉ 引脚 1 / A1</span><span id="position"></span></div></div>
+<article><div class="line"><small>当前位号</small><span class="pill" id="side"></span></div>
+<h2 id="part"></h2><strong id="sku"></strong><p id="source"></p><p id="note"></p>
+<div id="pins"></div><div class="tools"><button class="solid" id="mark">标为已装</button><button id="next">下一个</button><button id="zoom">定位</button></div></article>
+</div>
+<div class="line results"><h3 id="match"></h3><button id="same">只看同料</button></div><div id="list"></div>
+</section>
+<section id="model" hidden>
+<div class="heading"><div><small>02 &nbsp; / &nbsp; F2 · 9P</small><h1>整机装配</h1></div><button id="home">恢复视角</button></div>
+<div class="split"><div class="sheet">
+<div class="line"><b>9P 总装 · 73 个对象</b><select id="isolate" aria-label="查看范围"><option>全部</option><option>底座</option><option>颈部</option><option>头部</option><option>内部结构</option></select></div>
+<canvas id="cad" aria-label="拖动旋转三维模型"></canvas>
+<div class="line"><button class="solid" id="play">播放拆解</button><input type="range" id="apart" min="0" max="100" value="0" aria-label="拆解"><b id="pct">0%</b></div></div>
+<article><small>试装顺序 · 仅模拟</small><h2 id="stepName">载入总装</h2>
+<select id="step" aria-label="装配步骤"></select><p id="advice"></p>
+<label>转头 <b id="panVal"></b><input type="range" id="pan" min="-60" max="60" value="0"></label>
+<label>俯仰 <b id="tiltVal"></b><input type="range" id="tilt" min="-20" max="30" value="0"></label>
+<p id="geometry">由 STEP 简化。分解方向只用于辨认，线束和螺钉以实际试装为准。</p></article></div>
+<h3>线束与紧固件</h3><div id="routes"></div>
+</section>
+<section id="check" hidden>
+<div class="heading"><div><small>03 &nbsp; / &nbsp; BENCH</small><h1>首板实测</h1></div><button id="print">打印报告</button></div>
+<div id="notice"></div><div class="readings" id="readings"></div><div id="gates"></div>
+<h3>装配清点</h3><p id="missing"></p>
+</section>
+<footer><span id="storage"></span><span>F2 · R2 &nbsp; / &nbsp; 仅本机记录 · 无设备控制</span></footer>
+</main>
+</body></html>

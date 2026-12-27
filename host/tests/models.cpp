@@ -34,7 +34,7 @@ int wmain(int argc,wchar_t** argv) try {
     auto owner=v.run(big,1400,true,{},true).enrolled;
     CHECK(owner && v.identifying());
     std::cout<<"SFace VGA: 128 values, private="<<stats.sample().private_mib<<" MiB\n";
-    v.expire(11399); CHECK(v.identifying());
+    CHECK(v.expires_at()==11400); v.expire(11399); CHECK(v.identifying());
     v.expire(11400); CHECK(!v.identifying());
     CHECK(!v.run(q,30800,true,owner,false).similarity);
     CHECK(!v.run(q,31000,true,owner,false).similarity);
@@ -65,7 +65,7 @@ int wmain(int argc,wchar_t** argv) try {
     std::cout<<"Zipformer test_wavs/0.wav: "<<words<<", private="<<stats.sample().private_mib<<" MiB\n";
     auto paths=runtime_paths();
     CHECK(paths.size()==1 && fs::equivalent(paths[0],executable_dir()/"onnxruntime.dll"));
-    asr.expire(t+29999); CHECK(asr.loaded());
+    CHECK(asr.expires_at()==t+30000); asr.expire(t+29999); CHECK(asr.loaded());
     asr.expire(t+30000); CHECK(!asr.loaded());
     std::cout<<"after release: "<<stats.sample().private_mib<<" MiB\n";
     return 0;

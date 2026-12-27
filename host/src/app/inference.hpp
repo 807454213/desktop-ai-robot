@@ -32,7 +32,14 @@ class Inference {
     uint64_t epoch_{};
     bool stopping_{},reset_{},accept_audio_{};
     std::optional<Job> image_;
-    std::deque<Job> audio_;
+    // A PCM packet has no owner embedding, image options or pose.
+    struct AudioJob {
+        Job::Kind kind;
+        Millis at;
+        wire::Bytes bytes;
+    };
+    std::deque<AudioJob> audio_;
+    bool starting_{};
     std::deque<Prediction> ready_;
     std::thread worker_;
     void run();

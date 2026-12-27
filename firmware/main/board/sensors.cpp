@@ -66,7 +66,17 @@ struct Camera {
         if (covered() || esp_camera_init(&cfg)!=ESP_OK) return false;
         ready=true;
         auto* sensor=esp_camera_sensor_get();
-        return sensor && sensor->id.PID==OV2640_PID && !covered();
+        if(!sensor || sensor->id.PID!=OV2640_PID || covered())return false;
+#ifdef CONFIG_ROBOT_CAM_MIRROR
+        if(!sensor->set_hmirror || sensor->set_hmirror(sensor,1)!=0)return false;
+#endif
+#ifdef CONFIG_ROBOT_CAM_FLIP
+        if(covered() || !sensor->set_vflip || sensor->set_vflip(sensor,1)!=0)return false;
+#endif
+#if CONFIG_ROBOT_CAM_EV
+        if(covered() || !sensor->set_ae_level || sensor->set_ae_level(sensor,CONFIG_ROBOT_CAM_EV)!=0)return false;
+#endif
+        return !covered();
     }
     bool change(framesize_t size) {
         auto* sensor=esp_camera_sensor_get();
@@ -207,8 +217,12 @@ void microphone(void*) {
         errors=0;
         used+=n;
         if (used<data.size()) continue;
-        if (!covered() && same(m,rt.node.capture()) && gate.accept(data))
-            rt.mail.pcm(m,data,millis());
+        if (!covered() && same(m,rt.node.capture()) && gate.accept(data)){
+#ifdef CONFIG_ROBOT_LEVEL_MIC
+            gate.condition(data);
+#endif
+            if(!covered() && same(m,rt.node.capture()))rt.mail.pcm(m,data,millis());
+        }
         used=0;
     }
 }

@@ -1,6 +1,7 @@
 #include "app/settings.hpp"
 #include "app/console.hpp"
 #include "app/web.hpp"
+#include "app/desk.hpp"
 #include "audio/audio.hpp"
 #ifdef ROBOT_WEB_FIXTURE
 #include <fstream>
@@ -10,8 +11,6 @@
 #include <shellapi.h>
 #include <wtsapi32.h>
 #include <commctrl.h>
-#include <algorithm>
-#include <cmath>
 #include <cstdio>
 
 namespace robot {
@@ -26,31 +25,6 @@ constexpr wchar_t mutex_name[]=L"Local\\RobotHost.M1.8D95C840-4CF8-43F1-90EA-3DF
 constexpr UINT wm_tray=WM_APP+10;
 constexpr UINT_PTR tray_retry=17;
 
-HICON make_icon() {
-    BITMAPINFO info{};
-    auto& h=info.bmiHeader;
-    h.biSize=sizeof(h);h.biWidth=32;h.biHeight=-32;h.biPlanes=1;h.biBitCount=32;h.biCompression=BI_RGB;
-    void* pixels=nullptr;
-    HBITMAP bmp=CreateDIBSection(nullptr,&info,DIB_RGB_COLORS,&pixels,nullptr,0);
-    if(!bmp) return nullptr;
-    for(int y=0;y<32;++y) for(int x=0;x<32;++x) {
-        auto rect=[&](int l,int t,int r,int b,int radius) {
-            int dx=x-std::clamp(x,l+radius,r-radius), dy=y-std::clamp(y,t+radius,b-radius);
-            return dx*dx+dy*dy<=radius*radius;
-        };
-        uint32_t color=0;
-        if(rect(14,3,17,12,1) || rect(12,0,19,6,3) || rect(0,13,31,22,3)) color=0xff22c3ad;
-        if(rect(2,6,29,28,7)) color=0xfff0fcff;
-        if(rect(4,9,27,25,6)) color=0xff12334a;
-        if(rect(9,13,12,20,1)||rect(19,13,22,20,1)) color=0xff52f0ca;
-        static_cast<uint32_t*>(pixels)[y*32+x]=color;
-    }
-    std::array<uint8_t,128> bits{};
-    ICONINFO icon{};icon.fIcon=TRUE;icon.hbmColor=bmp;icon.hbmMask=CreateBitmap(32,32,1,1,bits.data());
-    HICON result=CreateIconIndirect(&icon);
-    DeleteObject(icon.hbmMask);DeleteObject(bmp);
-    return result;
-}
 bool locked_desktop() {
     LPWSTR data=nullptr; DWORD size=0;
     if(!WTSQuerySessionInformationW(WTS_CURRENT_SERVER_HANDLE,WTS_CURRENT_SESSION,WTSSessionInfoEx,&data,&size)) {
@@ -72,14 +46,15 @@ const wchar_t* mode_name(Mode m) {
 }
 class Tray {
     HWND hwnd_{};
-    HICON icon_=make_icon();
+    HICON icon_{};
     desktop::Store store_{data_dir()};
     vision::Runtime runtime_;
     std::unique_ptr<Controller> controller_;
     std::wstring status_=L"设备未连接";
     web::Server web_;
+    UINT shell_=RegisterWindowMessageW(L"SHELLHOOK");
     UINT taskbar_=RegisterWindowMessageW(L"TaskbarCreated");
-    bool installed_{},dialog_{},registered_{};
+    bool installed_{},dialog_{},registered_{},hotkey_{};
     NOTIFYICONDATAW details() const {
         NOTIFYICONDATAW n{};
         n.cbSize=sizeof(n);n.hWnd=hwnd_;n.uID=1;n.hIcon=icon_;n.uCallbackMessage=wm_tray;
@@ -109,6 +84,8 @@ class Tray {
         if(!m) return;
         auto mode=store_.settings().mode;
         AppendMenuW(m,MF_STRING|MF_DISABLED|MF_GRAYED,0,status_.c_str());
+        if(auto summary=desk::hub().tray_summary();!summary.empty())
+            AppendMenuW(m,MF_STRING|MF_DISABLED|MF_GRAYED,0,summary.c_str());
         AppendMenuW(m,MF_SEPARATOR,0,nullptr);
         AppendMenuW(m,MF_STRING,ID_HOME,L"家庭模式(&H)");
         AppendMenuW(m,MF_STRING,ID_OFFICE,L"办公静音(&O)");
@@ -119,6 +96,8 @@ class Tray {
                     ID_SPEAKER,L"机身试播(&P)");
         AppendMenuW(m,MF_STRING,ID_WEB,L"网页控制台(&W)…");
         if(web_.running())AppendMenuW(m,MF_STRING,ID_WEB_CLOSE,L"关闭网页服务");
+        AppendMenuW(m,MF_STRING|(desk::hub().can_upgrade()?0:MF_GRAYED),ID_UPGRADE,L"USB 固件升级…");
+        AppendMenuW(m,MF_STRING|(hotkey_?MF_CHECKED:0),ID_HOTKEY,L"本次启用 Ctrl + Alt + R 打开控制台");
         AppendMenuW(m,MF_STRING,ID_SETTINGS,L"原生控制台(&S)…");
         AppendMenuW(m,MF_STRING,ID_EXIT,L"退出(&X)");
         POINT pt{};GetCursorPos(&pt);
@@ -177,7 +156,14 @@ class Tray {
         return 200;
     }
     void command(UINT id) {
+        if(id==ID_UPGRADE&&!dialog_){desk::hub().choose(hwnd_);return;}
         if(id==ID_WEB){open_web();return;}
+        if(id==ID_HOTKEY){
+            if(hotkey_){UnregisterHotKey(hwnd_,ID_HOTKEY);hotkey_=false;}
+            else if(RegisterHotKey(hwnd_,ID_HOTKEY,MOD_CONTROL|MOD_ALT|MOD_NOREPEAT,'R'))hotkey_=true;
+            else MessageBoxW(hwnd_,L"快捷键不可用，可能已被其他程序占用。",L"RobotHost",MB_ICONINFORMATION);
+            return;
+        }
         if(id==ID_WEB_CLOSE){web_.close();return;}
         if(dialog_) {
             if(id==ID_SETTINGS)SetForegroundWindow(GetLastActivePopup(hwnd_));
@@ -191,7 +177,7 @@ class Tray {
             controller_->post(Action::TestSpeaker);
         } else if(id==ID_SETTINGS) {
             dialog_=true;
-            try {settings_dialog(hwnd_,icon_,store_,*controller_,status_);}
+            try {settings_dialog(hwnd_,store_,*controller_,status_);}
             catch(...) {dialog_=false;throw;}
             dialog_=false;refresh();
         } else if(id==ID_EXIT) PostMessageW(hwnd_,WM_CLOSE,0,0);
@@ -199,6 +185,9 @@ class Tray {
     void notice(Notice what,unsigned value) {
         const wchar_t* toast=nullptr;
         switch(what) {
+        case Notice::Discovered:
+            if(auto w=editor_window(hwnd_);w&&!console::dirty(w))sync_editor(w);
+            toast=L"已从配对 USB 设备读取 Wi-Fi 地址";break;
         case Notice::Offline:status_=L"设备未连接";break;
         case Notice::Wifi:status_=L"已连接 · Wi-Fi";break;
         case Notice::Usb:status_=L"已连接 · USB";break;
@@ -223,7 +212,7 @@ class Tray {
             return;
         }
         case Notice::Paired:toast=L"已保存配对指纹，正在重新连接。";break;
-        case Notice::PairFailed:toast=L"配对未完成。请检查串口、RUN 档和设备确认键。";break;
+        case Notice::PairFailed:toast=L"配对未完成。请检查串口、RUN 档和确认键。首板 BL 为 0 时无法确认短码。";break;
         case Notice::Enrolled:toast=L"已加密保存主人特征。";break;
         case Notice::EnrollFailed:toast=L"登记未完成。请在家庭模式下连接设备，保持单人正对镜头。";break;
         case Notice::Degraded:toast=L"系统正在省电或资源占用偏高，已降低后台负载。";break;
@@ -243,6 +232,8 @@ class Tray {
         refresh(toast);
     }
     void shutdown() {
+        if(hotkey_)UnregisterHotKey(hwnd_,ID_HOTKEY);
+        KillTimer(hwnd_,desk::timer);DeregisterShellHookWindow(hwnd_);
         KillTimer(hwnd_,tray_retry);
         if(registered_) {WTSUnRegisterSessionNotification(hwnd_);registered_=false;}
         if(installed_) {
@@ -252,9 +243,37 @@ class Tray {
         web_.close();controller_.reset(); store_.log("host.exit");
     }
     LRESULT message(UINT msg,WPARAM wp,LPARAM lp) {
+        if(msg==shell_&&shell_&&wp==HSHELL_FLASH){desk::hub().shell(HWND(lp));return 0;}
         if(msg==taskbar_ && taskbar_) {add();return 0;}
         switch(msg) {
-        case WM_TIMER:if(wp==tray_retry) add();return 0;
+        case WM_COPYDATA:{
+            auto data=reinterpret_cast<const COPYDATASTRUCT*>(lp);
+            if(!data||data->dwData!=0x5232544b||data->cbData>40||!data->lpData)return FALSE;
+            return desk::hub().task({static_cast<const char*>(data->lpData),data->cbData})?TRUE:FALSE;
+        }
+        case WM_HOTKEY:if(wp==ID_HOTKEY)command(ID_SETTINGS);return 0;
+        case WM_TIMER:
+            if(wp==tray_retry) add();
+            if(wp==desk::timer)desk::hub().schedule();
+            return 0;
+        case desk::signal:if(wp<=desk::Message)desk::hub().event(unsigned(wp));return 0;
+        case desk::folder:desk::hub().choose_folder(hwnd_,unsigned(wp));return 0;
+        case desk::refresh:
+            if(desk::hub().wants_shell())RegisterShellHookWindow(hwnd_);
+            else DeregisterShellHookWindow(hwnd_);
+            if(desk::hub().timer_needed())SetTimer(hwnd_,desk::timer,5000,nullptr);
+            else KillTimer(hwnd_,desk::timer);
+            return 0;
+        case desk::announce: {
+            auto s=desk::hub().toast();if(!s.empty())refresh(s.c_str());return 0;
+        }
+        case desk::restrict_mode:
+            if(controller_ && wp>=1 && wp<=2 && unsigned(store_.settings().mode)<wp){
+                store_.set_mode(Mode(wp));controller_->post(Action::Reload);
+                if(auto w=editor_window(hwnd_);w && !console::dirty(w))sync_editor(w);
+                refresh(wp==2?L"已按演示规则切换至会议模式":L"已自动切换至办公静音");
+            }
+            return 0;
         case wm_tray:
             if(LOWORD(lp)==WM_CONTEXTMENU || LOWORD(lp)==WM_RBUTTONUP || LOWORD(lp)==NIN_KEYSELECT) menu();
             else if(LOWORD(lp)==NIN_SELECT || LOWORD(lp)==WM_LBUTTONDBLCLK) command(ID_SETTINGS);
@@ -314,8 +333,10 @@ public:
         auto paths=runtime_paths();
         if(paths.size()!=1 || !fs::equivalent(paths.front(),executable_dir()/"onnxruntime.dll"))
             throw std::runtime_error("unexpected ONNX Runtime path");
-        WNDCLASSW wc{};wc.hInstance=instance;wc.lpszClassName=app_class;wc.lpfnWndProc=proc;wc.hIcon=icon_;
-        if(!icon_ || !RegisterClassW(&wc)) throw std::runtime_error("cannot register tray");
+        if(FAILED(LoadIconMetric(instance,MAKEINTRESOURCEW(IDI_ROBOTHOST),LIM_SMALL,&icon_)))
+            throw std::runtime_error("tray icon unavailable");
+        WNDCLASSW wc{};wc.hInstance=instance;wc.lpszClassName=app_class;wc.lpfnWndProc=proc;wc.hIcon=LoadIconW(instance,MAKEINTRESOURCEW(IDI_ROBOTHOST));
+        if(!wc.hIcon || !RegisterClassW(&wc)) throw std::runtime_error("cannot register tray");
         // A hidden top-level window receives power broadcasts; HWND_MESSAGE does not.
         hwnd_=CreateWindowExW(WS_EX_TOOLWINDOW,app_class,L"RobotHost",WS_OVERLAPPED,0,0,0,0,
                               nullptr,nullptr,instance,nullptr);
@@ -324,7 +345,9 @@ public:
         registered_=WTSRegisterSessionNotification(hwnd_,NOTIFY_FOR_THIS_SESSION)!=FALSE;
         if(!registered_) throw std::runtime_error("WTS registration failed");
         add();store_.log("host.start");store_.log("ort.global.1x1");
-        controller_=std::make_unique<Controller>(hwnd_,store_,runtime_,locked_desktop());
+        const auto locked=locked_desktop();
+        desk::hub().init(hwnd_,store_,locked);
+        controller_=std::make_unique<Controller>(hwnd_,store_,runtime_,locked);
         if(open)PostMessageW(hwnd_,WM_COMMAND,ID_SETTINGS,0);
         eco(true);
         MSG msg{};
@@ -342,7 +365,33 @@ public:
 }
 int WINAPI wWinMain(HINSTANCE instance,HINSTANCE,PWSTR args,int show) {
     using namespace robot;
-    bool open=show!=SW_HIDE || wcscmp(args,L"--settings")==0;
+    if(std::wstring_view(args).starts_with(L"--codex ")){
+        int n=0;auto argv=CommandLineToArgvW(GetCommandLineW(),&n);
+        bool done=argv&&n==3&&desk::codex_done(argv[2]);
+        if(argv)LocalFree(argv);
+        if(done)if(HWND target=FindWindowW(app_class,L"RobotHost"))
+            PostMessageW(target,desk::signal,desk::Done,0);
+        return 0; // Never launch the host, log a task, or interrupt the calling tool.
+    }
+    if(std::wstring_view(args).starts_with(L"--task ")){
+        std::wstring_view raw(args+7);
+        if(raw.empty()||raw.size()>40||raw.find_first_not_of(L" ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-")!=raw.npos)return 2;
+        auto packet=narrow(raw);
+        COPYDATASTRUCT data{0x5232544b,DWORD(packet.size()),packet.data()};
+        DWORD_PTR result{};
+        auto hwnd=FindWindowW(app_class,L"RobotHost");
+        return hwnd && SendMessageTimeoutW(hwnd,WM_COPYDATA,0,reinterpret_cast<LPARAM>(&data),
+            SMTO_ABORTIFHUNG|SMTO_BLOCK,1000,&result) && result?0:3;
+    }
+    if(std::wstring_view(args).starts_with(L"--event ")) {
+        std::wstring_view id(args+8);
+        for(unsigned i=0;i<=desk::Message;i++)if(id==desk::names[i]){
+            HWND target=FindWindowW(app_class,L"RobotHost");
+            return target && PostMessageW(target,desk::signal,i,0)?0:3;
+        }
+        return 2;
+    }
+    bool open=wcscmp(args,L"--tray")!=0 && (show!=SW_HIDE || wcscmp(args,L"--settings")==0);
     HANDLE mutex=CreateMutexW(nullptr,FALSE,mutex_name);
     if(!mutex) return 11;
     if(GetLastError()==ERROR_ALREADY_EXISTS) {

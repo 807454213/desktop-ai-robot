@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="148mm" height="105mm" viewBox="0 0 148 105">
+ <rect width="148" height="105" fill="white"/>
+ <g font-family="Microsoft YaHei, sans-serif" font-size="3.1" fill="#162f52">
+ <text x="8" y="10" font-size="5" font-weight="bold">9P　外置翻片 · 可选纸样</text>
+ <text x="8" y="17">实际尺寸 100% 打印，先核对底部 50 mm 标尺。用不透光余料裁切。</text>
+ <g transform="translate(8 25)" stroke="#193454" stroke-width=".2" fill="none">
+ <path d="M0 53V7Q0 0 7 0H88Q95 0 95 7V53"/>
+ <path d="M18 53V17.7H77V53" stroke="#6584ac"/>
+ <circle cx="47.5" cy="7.95" r="4.375"/>
+ <path d="M40 0h15v15.5H40z" fill="#2164da" fill-opacity=".10" stroke="#2164da" stroke-dasharray="1 1"/>
+ <path d="M40 2.5H55M55 1.25H74" stroke="#2164da"/>
+ </g>
+ <text x="84" y="30" fill="#225fd3">贴合区</text><text x="46" y="59">显示窗口</text>
+ <text x="110" y="26" font-weight="bold">裁切 15 × 15.5</text>
+ <path d="M114 31h15v15.5h-15z" stroke="#162f52" stroke-width=".2" fill="none"/>
+ <path d="M114 33.5h15" stroke="#2164da" stroke-width=".2" stroke-dasharray="1 1"/>
+ <text x="108" y="54">虚线处向外翻折</text><text x="108" y="61">上缘贴合 2.5 mm</text>
+ <text x="108" y="68">胶不跨镜孔</text><text x="108" y="75">不替代隐私开关</text>
+ <text x="8" y="86">闭合后检查完全遮光，打开后检查画面四角。避免接触镜头、遮挡按键或麦克风。</text>
+ <path d="M8 93v4m0-2h50m0-2v4" stroke="#162f52" stroke-width=".25"/><text x="61" y="96">50 mm</text>
+ </g></svg>

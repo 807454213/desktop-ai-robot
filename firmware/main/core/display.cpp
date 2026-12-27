@@ -119,13 +119,65 @@ struct Paint {
         const Pixel color=s.privacy?amber:s.muted?blue:mint;
         const int phase=int(now%4200);
         const int blink=std::max(0,100-std::abs(phase-1930));
-        const int x=screen_width/2+std::clamp(s.gaze_x/320,-14,14);
+        // Local expressions only. No target commands or additional display ticks.
+        const bool idle=!s.privacy && !s.low && !s.muted && !small && !s.gaze_x &&
+                        !s.gaze_y && mood==Mood::Quiet;
+        const int beat=int(now%19400);
+        const int glance=idle ? std::clamp(std::min(beat-5200,6700-beat)/35,0,9)
+                              -std::clamp(std::min(beat-12800,13900-beat)/40,0,7) : 0;
+        const int x=screen_width/2+std::clamp(s.gaze_x/320,-14,14)+glance;
+        if (mood==Mood::Happy && !small) y+=int(4*std::sin(float(now%1200)*.005236f));
         y+=int(3*std::sin(float(now%3600)*0.00174533f))-std::clamp(s.gaze_y/230,-9,9);
+        if(s.look!=Look::Normal && !s.privacy && !s.muted){
+            const auto lk=s.look;
+            const int pulse=int(now%900);
+            const int wave=std::abs(pulse-450)/60;
+            const int base=small?42:58;
+            for(int d:{-1,1}){
+                const int ex=x+d*61;
+                switch(lk){
+                case Look::Drowsy:
+                    pill(ex-23,y-6,46,14+wave,7,blue);
+                    if(d>0)text(ex+20,y-37,"z",grey);
+                    break;
+                case Look::Think:
+                    eye(ex+8,y-9+d*3,base-10,blue);
+                    for(int i=-1;i<=1;++i)dot(x+14*i,y+24,(i+1)==pulse/300?5:3,ink);
+                    break;
+                case Look::Shy:
+                    curve(ex,y-6,20,10,5,color);
+                    for(int j=-1;j<=1;++j)pill(ex+d*9+j*8,y+15,4,9,2,peach);
+                    break;
+                case Look::Cheer:case Look::Celebrate:
+                    if(lk==Look::Cheer && d>0)pill(ex-20,y,40,9,4,color);
+                    else curve(ex,y-6-wave,22,14,5,color);
+                    if(lk==Look::Celebrate){
+                        int px=ex+d*39,py=y-23+wave;
+                        pill(px-7,py-2,15,4,2,amber);pill(px-2,py-7,4,15,2,amber);
+                    }
+                    break;
+                case Look::Proud:case Look::Cross:case Look::Sad:
+                    pill(ex-20,y-8,40,22,10,lk==Look::Cross?amber:blue);
+                    for(int j=-17;j<=17;j++)dot(ex+j,y-20+(lk==Look::Sad?d:-d)*j/3,3,color);
+                    break;
+                case Look::Unsure:eye(ex,y-d*6,base+d*10,color);if(d>0)text(ex+33,y-37,"?",amber,2);break;
+                case Look::Surprise:eye(ex,y-5,base+16,color);break;
+                case Look::Wake:eye(ex,y,std::max(10,base-3*wave),color);break;
+                default:eye(ex,y,base,color);break;
+                }
+            }
+            const int my=y+(small?25:34);
+            if(lk==Look::Surprise||lk==Look::Speak) pill(x-8,my-5,16,lk==Look::Speak?6+2*wave:16,7,peach);
+            else if(lk==Look::Sad||lk==Look::Cross)curve(x,my-5,10,5,2,ink);
+            else if(lk!=Look::Think)curve(x+(lk==Look::Proud?7:0),my,lk==Look::Celebrate?16:11,-6,2,ink);
+            return;
+        }
         const int h=small?48:68;
         const int open=std::max(7,h-(h-7)*blink/100);
         for (int dir:{-1,1}) {
             const int ex=x+dir*62;
-            if (mood==Mood::Sleeping) curve(ex,y,21,-5,4,color);
+            if (idle && beat>=16900 && beat<17200 && dir==1) curve(ex,y,20,10,4,color);
+            else if (mood==Mood::Sleeping) curve(ex,y,21,-5,4,color);
             else if (mood==Mood::Happy) curve(ex,y-6,20,15,6,color);
             else {
                 const bool ask=mood==Mood::Curious;
@@ -172,6 +224,10 @@ struct Paint {
             } else std::snprintf(value,sizeof(value)," -- ");
             text(270,y,value,grey);
         }
+        if (s.reset || s.drops) {
+            std::snprintf(value,sizeof(value),"RST %u   RUN! %u",unsigned(s.reset),s.drops);
+            center(151,value,s.drops?amber:grey);
+        }
         if (s.ip) {
             const auto ip=s.ip;
             std::snprintf(value,sizeof(value),"%u.%u.%u.%u",unsigned(ip>>24),
@@ -204,6 +260,15 @@ const uint8_t* Font::glyph(uint32_t c) const {
 }
 void draw(Canvas frame,const Screen& s,Ms now,const Font& font) {
     std::fill(frame.begin(),frame.end(),night);
+    if (s.pattern && s.pattern<=6 && !s.privacy && !s.low && !s.notice && s.code<0) {
+        constexpr Pixel colors[]={0,0xf800,0x07e0,0x001f,0xffff,0,0};
+        std::fill(frame.begin(),frame.end(),colors[s.pattern]);
+        if(s.pattern==6)for(int y=0;y<screen_height;++y)for(int x=0;x<screen_width;++x){
+            if(!x||!y||x==screen_width-1||y==screen_height-1) frame[y*screen_width+x]=0xfbe0;
+            else if(x%20==0 || y%20==0)frame[y*screen_width+x]=0xffff;
+        }
+        return;
+    }
     Paint a{frame,font};
     if (!font.available()) {
         a.face(s,now,108,false);

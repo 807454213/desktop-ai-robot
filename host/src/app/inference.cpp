@@ -20,14 +20,16 @@ void Inference::begin(Millis at) {
     std::scoped_lock lock(mutex_);
     ++epoch_; // discard in-flight video, including enrollment
     image_.reset(); ready_.clear(); audio_.clear();
-    accept_audio_=true;
+    starting_=accept_audio_=true;
     audio_.push_back({Job::Kind::Begin,at});
     wake_.notify_one();
 }
 bool Inference::samples(Millis at,wire::Bytes pcm) {
     std::scoped_lock lock(mutex_);
     if(!accept_audio_) return true;
-    if(audio_.size()>=100) return false; // abort the utterance, never splice missing words
+    // The optional model loads on the same worker. Tolerate 5 s of cold start,
+    // without allocating a buffer at idle. Never splice missing words.
+    if(audio_.size()>=(starting_?250u:100u)) return false;
     audio_.push_back({Job::Kind::Samples,at,std::move(pcm)});
     wake_.notify_one();
     return true;
@@ -82,19 +84,29 @@ void Inference::run() {
         {
             std::unique_lock lock(mutex_);
             auto ready=[&]{return stopping_ || reset_ || image_ || !audio_.empty();};
-            if(speech || identity) wake_.wait_for(lock,std::chrono::milliseconds(100),ready);
-            else wake_.wait(lock,ready);
+            // Sleep to the earliest unload deadline, or until there is real work.
+            // A live streaming recognizer cannot expire between microphone blocks.
+            auto due=vision_.expires_at(),other=asr_.expires_at();
+            if(other && (!due || other<due)) due=other;
+            const auto now=now_ms();
+            if(!due) wake_.wait(lock,ready);
+            else if(due>now) wake_.wait_for(lock,std::chrono::milliseconds(due-now),ready);
             if(stopping_) break;
             epoch=epoch_;
             purge=std::exchange(reset_,false);
-            if(!audio_.empty()) { job=std::move(audio_.front()); audio_.pop_front(); }
+            if(!audio_.empty()) {
+                auto& front=audio_.front();
+                job=Job{front.kind,front.at,std::move(front.bytes)};
+                audio_.pop_front();
+                if(audio_.size()<100 && job->kind==K::Samples)starting_=false;
+            }
             else job=std::exchange(image_,{});
         }
+        eco(false);
         if(purge) {vision_.unload();asr_.unload();}
         vision_.expire(now_ms()); asr_.expire(now_ms()); report();
-        if(!job) continue;
+        if(!job) {eco(true);continue;}
         auto& j=*job;
-        eco(false);
         try {
             if(j.kind==K::Image) {
                 if(!asr_.streaming() && now_ms()-j.at<=wire::lease_ms) {

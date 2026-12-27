@@ -1,5 +1,6 @@
 #include "board/hardware.hpp"
 #include "esp_ota_ops.h"
+#include "esp_system.h"
 #include "esp_psram.h"
 #include "esp_heap_caps.h"
 #include "nvs_flash.h"
@@ -45,7 +46,9 @@ void run() {
     auto& node=rt.node;
     UserPrefs persisted;
     bool storage=nvs_flash_init()==ESP_OK && init_identity(rt.identity,rt.trust,persisted);
+    node.state.boot_reason(uint8_t(esp_reset_reason()));
     node.state.restore(persisted);
+    node.state.allow_panel_test(CONFIG_ROBOT_BACKLIGHT_PERCENT>0);
     const auto wall=time(nullptr);
     if (wall>0) node.state.sync(uint64_t(wall),millis());
     auto* buffers=static_cast<uint8_t*>(heap_caps_malloc(2*jpeg_max,MALLOC_CAP_SPIRAM|MALLOC_CAP_8BIT));

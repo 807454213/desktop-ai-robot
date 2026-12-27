@@ -93,9 +93,11 @@ public:
 };
 
 class Vad {
-    unsigned hang_{};
+    unsigned hang_{},floor_{},gain_{32768};
 public:
     bool accept(View pcm);
-    void reset() { hang_=0; }
+    void condition(Pcm& data);
+    unsigned floor() const { return floor_; }
+    void reset() { hang_=floor_=0;gain_=32768; }
 };
 }
